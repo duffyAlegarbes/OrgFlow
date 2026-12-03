@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import Profile
+from orgflow_config.validators import validate_image_file
 
 @login_required(login_url='login:login')
 def profile_view(request):
@@ -10,7 +11,13 @@ def profile_view(request):
     if request.method == "POST":
         # 1. Handle Profile Image Upload
         if "profile_image" in request.FILES:
-            profile.profile_image = request.FILES["profile_image"]
+            img_file = request.FILES["profile_image"]
+            is_valid, error_msg = validate_image_file(img_file)
+            if not is_valid:
+                messages.error(request, error_msg)
+                return redirect("profile:profile")
+
+            profile.profile_image = img_file
             profile.save()
             messages.success(request, "Profile photo updated successfully!")
             return redirect("profile:profile")

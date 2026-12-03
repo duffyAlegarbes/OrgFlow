@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.db.models import Q
 from .models import Organization, OrganizationMembership
 from apps.notifications.models import Notification
+from orgflow_config.validators import validate_image_file
 
 @login_required(login_url='login:login')
 def org_directory_view(request):
@@ -79,6 +80,12 @@ def org_create_view(request):
         if Organization.objects.filter(name__iexact=name).exists():
             messages.error(request, f"An organization named '{name}' already exists.")
             return redirect("organizations:create")
+
+        if logo:
+            is_valid, error_msg = validate_image_file(logo)
+            if not is_valid:
+                messages.error(request, error_msg)
+                return redirect("organizations:create")
 
         # 1. Create Organization
         org = Organization.objects.create(

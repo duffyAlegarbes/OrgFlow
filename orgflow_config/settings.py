@@ -18,12 +18,19 @@ load_dotenv(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-yy-%*mn8ix^l3wu!_t=+gu^^lj^#wj7n_ijbxwmben1n+3c^va'
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-yy-%*mn8ix^l3wu!_t=+gu^^lj^#wj7n_ijbxwmben1n+3c^va'
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+    if host.strip()
+]
 
 
 # Application definition
@@ -154,3 +161,16 @@ MAILERS = {
 LOGIN_REDIRECT_URL = 'home:home'
 LOGOUT_REDIRECT_URL = 'login:login'
 LOGIN_URL = 'login:login'
+
+# Production Security Hardening (active when DEBUG=False)
+# Production Security Hardening (active when DEBUG=False)
+if not DEBUG:
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+
+    # Only force HTTPS when deployed on a real HTTPS server (set USE_HTTPS=True in production .env)
+    USE_HTTPS = os.environ.get('USE_HTTPS', 'False').lower() in ('true', '1', 'yes')
+    SECURE_SSL_REDIRECT = USE_HTTPS
+    SESSION_COOKIE_SECURE = USE_HTTPS
+    CSRF_COOKIE_SECURE = USE_HTTPS

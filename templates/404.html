@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Page Not Found (404) - OrgFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center my-5">
+    <div class="col-md-7 text-center">
+        <div class="card card-orgflow p-5">
+            <div class="mb-3">
+                <span class="badge px-3 py-2 rounded-pill fw-bold" style="background-color: #F2C21A; color: #1F1F1F;">
+                    ERROR 404
+                </span>
+            </div>
+            <i class="bi bi-compass display-1 mb-3" style="color: #801D1D;"></i>
+            <h2 class="fw-bold mb-2">Page Not Found</h2>
+            <p class="text-muted mb-4">
+                The organization record, document, or page you are looking for does not exist or may have been moved.
+            </p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <a href="{% url 'home:home' %}" class="btn btn-org-primary px-4">
+                    <i class="bi bi-house-door-fill"></i><span>Return to Dashboard</span>
+                </a>
+                <a href="{% url 'organizations:directory' %}" class="btn btn-org-outline px-4">
+                    <i class="bi bi-diagram-3"></i><span>Organizations</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

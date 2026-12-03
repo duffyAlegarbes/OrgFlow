@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.db.models import Q
 from apps.organizations.models import Organization, OrganizationMembership
 from .models import Document
+from orgflow_config.validators import validate_document_file
 
 @login_required(login_url='login:login')
 def document_list_view(request, org_slug):
@@ -71,6 +72,11 @@ def document_upload_view(request, org_slug):
 
         if not title or not file:
             messages.error(request, "Document title and a file upload are required.")
+            return redirect("documents:list", org_slug=org.slug)
+
+        is_valid, error_msg = validate_document_file(file)
+        if not is_valid:
+            messages.error(request, error_msg)
             return redirect("documents:list", org_slug=org.slug)
 
         Document.objects.create(

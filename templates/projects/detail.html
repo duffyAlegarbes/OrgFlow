@@ -57,8 +57,13 @@
             </div>
         </div>
         <div class="col-md-6 text-md-end">
-            <span class="small fw-bold d-block" style="color: #4A3728;">Allocated Budget:</span>
-            <span class="fs-5 fw-bold text-success">₱{{ project.budget_allocated }}</span>
+            <span class="small fw-bold d-block" style="color: #4A3728;">
+                Allocated: <strong class="text-dark">₱{{ project.budget_allocated }}</strong> • 
+                Spent: <strong class="text-danger">₱{{ project_spent|floatformat:2 }}</strong>
+            </span>
+            <span class="fs-5 fw-bold {% if project_remaining < 0 %}text-danger{% else %}text-success{% endif %}">
+                Remaining: ₱{{ project_remaining|floatformat:2 }}
+            </span>
         </div>
     </div>
 </div>

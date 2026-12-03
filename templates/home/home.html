@@ -304,6 +304,19 @@
                         </a>
                     </div>
 
+                    <!-- Budget & Financial Ledger Tile -->
+                    <div class="col-md-6">
+                        <a href="{% url 'finance:ledger' org_slug=selected_org.slug %}" class="quick-action-tile h-100">
+                            <div class="tile-icon-box bg-gold-light">
+                                <i class="bi bi-wallet2 fs-4 text-maroon"></i>
+                            </div>
+                            <div class="overflow-hidden flex-grow-1">
+                                <h6 class="tile-title text-truncate">Budget &amp; Ledger</h6>
+                                <p class="tile-subtitle text-truncate">Balance: ₱{{ org_balance|floatformat:2 }}</p>
+                            </div>
+                        </a>
+                    </div>
+
                     {% if is_officer %}
                         <!-- 4. Officer View: Roster & Approvals -->
                         <div class="col-md-6">

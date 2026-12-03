@@ -1,6 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from apps.organizations.models import Organization, OrganizationMembership
+from decimal import Decimal
+from django.db.models import Sum
 
 @login_required(login_url='login:login')
 def home_view(request):
@@ -30,6 +32,10 @@ def home_view(request):
             selected_membership = user_memberships.first()
 
         selected_org = selected_membership.organization
+
+        org_income = selected_org.transactions.filter(transaction_type='Income').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        org_expenses = selected_org.transactions.filter(transaction_type='Expense').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        org_balance = org_income - org_expenses
         
         # Determine leadership permissions in the selected organization
         is_officer = selected_membership.role in ['President', 'Officer']
@@ -55,5 +61,6 @@ def home_view(request):
         'is_officer': is_officer,
         'is_president': is_president,
         'total_orgs_joined': user_memberships.count(),
+        'org_balance': org_balance,
     }
     return render(request, "home/home.html", context)

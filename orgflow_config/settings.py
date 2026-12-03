@@ -47,7 +47,8 @@ INSTALLED_APPS = [
     'apps.accreditation',
     'apps.kpi',
     'apps.posts',
-    'apps.notifications', 
+    'apps.notifications',
+    'apps.finance', 
 ]
 
 MIDDLEWARE = [
@@ -73,6 +74,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'apps.notifications.context_processors.unread_notifications', 
+                'apps.user_settings.context_processors.user_preferences',
             ],
         },
     },

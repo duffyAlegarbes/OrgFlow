@@ -4,6 +4,9 @@ from django.contrib import messages
 from apps.organizations.models import Organization, OrganizationMembership
 from .models import Project, ProjectActivity
 from apps.notifications.models import Notification
+from decimal import Decimal
+from django.db.models import Sum
+from apps.user_settings.models import UserSettings
 
 @login_required(login_url='login:login')
 def project_list_view(request, org_slug):
@@ -54,6 +57,8 @@ def project_detail_view(request, project_id):
     total_activities = activities.count()
     completed_activities = activities.filter(status='Done').count()
     progress_percentage = int((completed_activities / total_activities * 100)) if total_activities > 0 else 0
+    project_spent = project.transactions.filter(transaction_type='Expense').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    project_remaining = project.budget_allocated - project_spent
 
     return render(request, "projects/detail.html", {
         "project": project,
@@ -66,6 +71,8 @@ def project_detail_view(request, project_id):
         "completed_activities": completed_activities,
         "progress_percentage": progress_percentage,
         "statuses": Project.STATUS_CHOICES,
+        "project_spent": project_spent,
+        "project_remaining": project_remaining
     })
 
 
@@ -174,12 +181,16 @@ def activity_add_view(request, project_id):
                 status='Pending'
             )
             if assigned_user and assigned_user != request.user:
-                Notification.objects.create(
-                    recipient=assigned_user,
-                    notification_type='Project Task',
-                    message=f"You were assigned a new task '{title}' in project '{project.title}' ({org.name})."
-                )
+                user_prefs = UserSettings.objects.filter(user=assigned_user).first()
+                if not user_prefs or user_prefs.task_reminders:
+                    Notification.objects.create(
+                        recipient=assigned_user,
+                        notification_type='Project Task',
+                        message=f"You were assigned a new task '{title}' in project '{project.title}' ({org.name})."
+                    )
             messages.success(request, f"Activity '{title}' added to project!")
+
+        
 
     return redirect("projects:detail", project_id=project.id)
 

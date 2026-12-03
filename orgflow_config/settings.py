@@ -163,7 +163,6 @@ LOGOUT_REDIRECT_URL = 'login:login'
 LOGIN_URL = 'login:login'
 
 # Production Security Hardening (active when DEBUG=False)
-# Production Security Hardening (active when DEBUG=False)
 if not DEBUG:
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True

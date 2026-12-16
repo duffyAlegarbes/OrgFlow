@@ -10,3 +10,6 @@ media/
 staticfiles/
 .coverage
 htmlcov/
+
+# Generated presentation output
+*.pptx

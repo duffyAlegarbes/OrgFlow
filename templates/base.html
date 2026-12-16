@@ -8,8 +8,9 @@
     
     <!-- Bootstrap 5 CSS -->
     <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
-    <!-- Google Fonts (Plus Jakarta Sans & Montserrat) -->
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Self-hosted fonts (Plus Jakarta Sans & Montserrat) -->
+    <link rel="preload" href="{% static 'vendor/fonts/PlusJakartaSans-latin-3.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'vendor/fonts/fonts.css' %}">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
 

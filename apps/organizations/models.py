@@ -98,6 +98,7 @@ class OrganizationMembership(models.Model):
 
     class Meta:
         unique_together = ('user', 'organization')
+        indexes = [models.Index(fields=['organization', 'status'], name='orgmember_org_status_idx')]
         ordering = ['-role', 'user__username']
         verbose_name = "Organization Membership"
         verbose_name_plural = "Organization Memberships"

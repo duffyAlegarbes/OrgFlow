@@ -31,7 +31,7 @@ def document_list_view(request, org_slug):
     org = get_object_or_404(Organization, slug=org_slug)
     access = org_access(request.user, org)
 
-    documents = Document.objects.filter(organization=org).select_related("uploaded_by")
+    documents = Document.objects.filter(organization=org).select_related("uploaded_by", "uploaded_by__profile")
     if not (access["is_member"] or access["is_sso"]):
         documents = documents.filter(is_public=True)
 
@@ -52,7 +52,7 @@ def document_list_view(request, org_slug):
         "categories": Document.CATEGORY_CHOICES,
         "selected_category": category,
         "search_query": search_query,
-        "total_count": documents.count(),
+        "total_count": page.paginator.count,
     })
 
 

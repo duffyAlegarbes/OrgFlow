@@ -56,7 +56,7 @@
                 {% if org.is_student_government %}<span class="badge text-bg-warning fs-6 align-middle"><i class="bi bi-patch-check-fill"></i> Verified Student Government</span>{% endif %}
             </h2>
             <p class="small mb-0 fw-medium" style="color: #4A3728;">
-                <i class="bi bi-people-fill me-1"></i>{{ active_members.count }} Members • Registered {{ org.created_at|date:"F d, Y" }}
+                <i class="bi bi-people-fill me-1"></i>{{ member_count }} Members • Registered {{ org.created_at|date:"F d, Y" }}
                 {% if org.contact_email %} • <i class="bi bi-envelope me-1 ms-2"></i>{{ org.contact_email }}{% endif %}
             </p>
         </div>
@@ -181,7 +181,7 @@
                 </li>
                 <li class="list-group-item d-flex justify-content-between px-0">
                     <span class="text-muted">Total Roster:</span>
-                    <span class="badge cit-pill-gold">{{ active_members.count }} Members</span>
+                    <span class="badge cit-pill-gold">{{ member_count }} Members</span>
                 </li>
                 <li class="list-group-item d-flex justify-content-between px-0">
                     <span class="text-muted">Founded By:</span>

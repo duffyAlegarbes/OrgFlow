@@ -14,6 +14,7 @@ urlpatterns = [
     path('posts/', include('apps.posts.urls')),
     path('notifications/', include('apps.notifications.urls')),
     path('finance/', include('apps.finance.urls')),
+    path('reports/', include('apps.reports.urls')),
     path('', include('apps.core.urls')),
 ]
 

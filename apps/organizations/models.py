@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils.text import slugify
+from orgflow_config.validators import org_logo_upload_to
 
 class Organization(models.Model):
     CATEGORY_CHOICES = [
@@ -22,7 +23,7 @@ class Organization(models.Model):
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='Academic')
     description = models.TextField(help_text="Overview of the organization's mission and goals")
-    logo = models.ImageField(upload_to="org_logos/", blank=True, null=True)
+    logo = models.ImageField(upload_to=org_logo_upload_to, blank=True, null=True)
     contact_email = models.EmailField(blank=True, help_text="Official organization email for inquiries")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Active')
     
@@ -37,8 +38,17 @@ class Organization(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = self._unique_slug()
         super().save(*args, **kwargs)
+
+    def _unique_slug(self):
+        """Slug from name (or acronym); never empty, never colliding."""
+        base = (slugify(self.name) or slugify(self.acronym) or "organization")[:200]
+        candidate, n = base, 2
+        while Organization.objects.filter(slug=candidate).exclude(pk=self.pk).exists():
+            candidate = f"{base}-{n}"
+            n += 1
+        return candidate
 
     def __str__(self):
         if self.acronym:

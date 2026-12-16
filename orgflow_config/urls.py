@@ -1,10 +1,10 @@
-from django.contrib import admin
-from django.urls import path, include
 from django.conf import settings
-from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
     path('login/', include('apps.login.urls')),
     path('register/', include('apps.register.urls')),
     path('profile/', include('apps.profile.urls')),
@@ -16,9 +16,17 @@ urlpatterns = [
     path('kpi/', include('apps.kpi.urls')),
     path('posts/', include('apps.posts.urls')),
     path('notifications/', include('apps.notifications.urls')),
-    path('finance/', include('apps.finance.urls')), 
+    path('finance/', include('apps.finance.urls')),
     path('', include('apps.home.urls')),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Only non-sensitive media (logos, avatars) is publicly served.
+# Organization documents are streamed exclusively through documents:download,
+# which enforces membership / SSO / is_public checks.
+urlpatterns += [
+    re_path(
+        r'^media/(?P<path>(?:org_logos|profile)/[^/]+)$',
+        serve,
+        {'document_root': settings.MEDIA_ROOT},
+    ),
+]

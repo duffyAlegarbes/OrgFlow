@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}SSO Analytics{% endblock %}
+
+{% block content %}
+<style>
+    .cit-hero-banner { background: linear-gradient(135deg, #FFFDF7 0%, #FFF1C2 55%, #F2C21A 100%); border: 1px solid #EFE0B1; border-radius: 20px; }
+    .cit-pill-maroon { background-color: #801D1D !important; color: #FFFFFF !important; font-weight: 700; border-radius: 999px; }
+    .cit-pill-gold { background-color: #F2C21A !important; color: #1F1F1F !important; font-weight: 800; border-radius: 999px; }
+    .stat-tile .value { font-size: 2rem; font-weight: 800; line-height: 1.1; color: #2D1212; font-variant-numeric: tabular-nums; }
+    .stat-tile .label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6B5A4E; }
+    .bar-row { display: grid; grid-template-columns: minmax(110px, 34%) 1fr 3rem; align-items: center; gap: .75rem; padding: .3rem 0; }
+    .bar-track { height: 12px; border-radius: 4px; background: transparent; }
+    .bar-fill { height: 12px; border-radius: 0 4px 4px 0; background: #801D1D; min-width: 2px; }
+    .bar-fill.is-zero { background: #D9CFC7; }
+    .bar-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .meter { min-width: 80px; height: 6px; border-radius: 3px; background: #EFE7DF; overflow: hidden; }
+    .meter > span { display: block; height: 100%; background: #801D1D; border-radius: 3px; }
+    body.cit-dark-mode .stat-tile .value { color: #F3ECE6; }
+    body.cit-dark-mode .stat-tile .label { color: #D8CBBF; }
+    body.cit-dark-mode .bar-fill { background: #E8A0A0; }
+    body.cit-dark-mode .bar-fill.is-zero { background: #4A3B3B; }
+    body.cit-dark-mode .meter { background: #3A2E2E; }
+    body.cit-dark-mode .meter > span { background: #E8A0A0; }
+</style>
+
+<div class="cit-hero-banner p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <span class="badge cit-pill-maroon px-3 py-1 mb-2"><i class="bi bi-shield-lock-fill me-1 text-warning"></i>STUDENT SUCCESS OFFICE</span>
+            <h2 class="fw-bold mb-1" style="color:#2D1212;"><i class="bi bi-graph-up-arrow me-2" style="color:#801D1D;"></i>Organization Analytics</h2>
+            <p class="mb-0 small fw-medium" style="color:#4A3728;">Accreditation progress, organization health and finances across all active organizations.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'reports:export_orgs' %}{% if cycle %}?cycle={{ cycle.id }}{% endif %}" class="btn btn-org-primary btn-sm px-3 py-2">
+                <i class="bi bi-filetype-csv"></i><span>Export CSV</span>
+            </a>
+            <a href="{% url 'accreditation:sso_dashboard' %}{% if cycle %}?cycle={{ cycle.id }}{% endif %}" class="btn btn-org-outline btn-sm bg-white px-3 py-2">
+                <i class="bi bi-shield-check"></i><span>Review Desk</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="card card-orgflow p-3 mb-4 d-flex flex-row flex-wrap gap-2 align-items-end">
+    <div class="flex-grow-1">
+        <label for="cycle" class="form-label small fw-bold mb-1">Accreditation cycle</label>
+        <select id="cycle" name="cycle" class="form-select">
+            {% for c in cycles %}<option value="{{ c.id }}" {% if cycle and c.id == cycle.id %}selected{% endif %}>{{ c.title }} ({{ c.academic_year }}){% if c.is_active %} · active{% endif %}</option>{% empty %}<option value="">No cycles yet</option>{% endfor %}
+        </select>
+    </div>
+    <button class="btn btn-org-primary"><i class="bi bi-funnel"></i> Apply</button>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card card-orgflow p-3 h-100 stat-tile">
+        <div class="label">Active organizations</div>
+        <div class="value">{{ summary.active_orgs }}</div>
+        <div class="small text-muted">{{ summary.pending_orgs }} registration{{ summary.pending_orgs|pluralize }} pending</div>
+    </div></div>
+    <div class="col-6 col-lg-3"><div class="card card-orgflow p-3 h-100 stat-tile">
+        <div class="label">Accredited</div>
+        <div class="value">{{ summary.approved_pct }}%</div>
+        <div class="small text-muted">{{ summary.approved }} of {{ summary.active_orgs }} approved</div>
+    </div></div>
+    <div class="col-6 col-lg-3"><div class="card card-orgflow p-3 h-100 stat-tile">
+        <div class="label">Awaiting review</div>
+        <div class="value">{{ summary.awaiting_review }}</div>
+        <div class="small text-muted">submitted or under review</div>
+    </div></div>
+    <div class="col-6 col-lg-3"><div class="card card-orgflow p-3 h-100 stat-tile">
+        <div class="label">Student members</div>
+        <div class="value">{{ summary.members }}</div>
+        <div class="small text-muted">avg KPI progress {% if summary.avg_kpi is not None %}{{ summary.avg_kpi }}%{% else %}—{% endif %}</div>
+    </div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card card-orgflow p-4 h-100">
+            <h3 class="h6 fw-bold mb-3">Accreditation status{% if cycle %} · {{ cycle.academic_year }}{% endif %}</h3>
+            {% for s in summary.by_status %}
+            <div class="bar-row" title="{{ s.label }}: {{ s.count }} organization{{ s.count|pluralize }}">
+                <span class="small fw-semibold">{{ s.label }}</span>
+                <div class="bar-track"><div class="bar-fill {% if not s.count %}is-zero{% endif %}" style="width: {{ s.pct }}%"></div></div>
+                <span class="bar-value">{{ s.count }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card card-orgflow p-4 h-100">
+            <h3 class="h6 fw-bold mb-3">Organizations by college</h3>
+            {% for c in summary.by_college %}
+            <div class="bar-row" title="{{ c.label }}: {{ c.orgs }} organizations, {{ c.approved }} accredited, {{ c.members }} members">
+                <span class="small fw-semibold">{{ c.label }}</span>
+                <div class="bar-track"><div class="bar-fill" style="width: {{ c.pct }}%"></div></div>
+                <span class="bar-value">{{ c.orgs }}</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No active organizations yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% if summary.attention %}
+<div class="card card-orgflow p-4 mb-4">
+    <h3 class="h6 fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Needs attention</h3>
+    <p class="small text-muted mb-3">Not started, still in draft, returned for revision, or without any officer.</p>
+    <ul class="list-unstyled mb-0 d-flex flex-wrap gap-2">
+        {% for r in summary.attention %}
+        <li><a class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none" href="{% url 'organizations:detail' r.org.slug %}">
+            {{ r.org.acronym|default:r.org.name }} · {% if r.officers == 0 %}no officers{% else %}{{ r.accreditation }}{% endif %}
+        </a></li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="card card-orgflow mb-4">
+    <div class="p-4 pb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h3 class="h6 fw-bold mb-0">All active organizations</h3>
+        <span class="small text-muted">Combined balance ₱{{ summary.total_balance|floatformat:"2g" }}</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 table-stack">
+            <thead><tr>
+                <th>Organization</th><th>College</th><th class="text-end">Members</th><th>Accreditation</th>
+                <th>KPI progress</th><th class="text-end">Balance</th>
+            </tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr>
+                <td><a class="fw-semibold text-decoration-none" href="{% url 'organizations:detail' r.org.slug %}">{{ r.org.name }}</a>{% if r.org.acronym %} <span class="text-muted small">({{ r.org.acronym }})</span>{% endif %}{% if r.org.is_student_government %} <i class="bi bi-patch-check-fill text-primary" title="Verified student government"></i>{% endif %}</td>
+                <td>{{ r.org.get_college_display|default:"—" }}</td>
+                <td class="text-end">{{ r.members }}</td>
+                <td>
+                    {% if r.submission %}<a href="{% url 'accreditation:sso_review' r.submission.id %}" class="text-decoration-none">{% endif %}
+                    <span class="badge rounded-pill px-3 py-1 {% if r.accreditation == 'Approved' %}bg-success{% elif r.accreditation == 'Requires Revision' %}cit-pill-gold{% elif r.accreditation == 'Submitted' or r.accreditation == 'Under Review' %}bg-info text-dark{% elif r.accreditation == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">{{ r.accreditation }}</span>
+                    {% if r.submission %}</a>{% endif %}
+                </td>
+                <td style="min-width: 140px;">
+                    {% if r.kpi_pct is not None %}
+                    <div class="d-flex align-items-center gap-2" title="{{ r.kpi_targets }} target{{ r.kpi_targets|pluralize }}">
+                        <div class="meter flex-grow-1"><span style="width: {{ r.kpi_pct }}%"></span></div>
+                        <span class="small fw-semibold">{{ r.kpi_pct }}%</span>
+                    </div>
+                    {% else %}<span class="text-muted small">No targets</span>{% endif %}
+                </td>
+                <td class="text-end {% if r.balance < 0 %}text-danger fw-semibold{% endif %}">₱{{ r.balance|floatformat:"2g" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No active organizations.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

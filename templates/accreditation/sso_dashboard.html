@@ -34,6 +34,12 @@
             <a href="{% url 'organizations:sso_registrations' %}" class="btn btn-org-outline btn-sm bg-white px-3 py-2">
                 <i class="bi bi-building-check"></i><span>Org Registrations</span>
             </a>
+            <a href="{% url 'reports:sso_analytics' %}" class="btn btn-org-outline btn-sm bg-white px-3 py-2">
+                <i class="bi bi-graph-up-arrow"></i><span>Analytics</span>
+            </a>
+            <a href="{% url 'reports:export_orgs' %}{% if cycle %}?cycle={{ cycle.id }}{% endif %}" class="btn btn-org-outline btn-sm bg-white px-3 py-2">
+                <i class="bi bi-filetype-csv"></i><span>Export CSV</span>
+            </a>
             <a href="{% url 'kpi:sso_agendas' %}" class="btn btn-org-outline btn-sm bg-white px-3 py-2">
                 <i class="bi bi-bullseye"></i><span>Student Agendas</span>
             </a>

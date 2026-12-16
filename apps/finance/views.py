@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.core.audit import audit
 from apps.organizations.models import Organization
 from apps.organizations.permissions import get_membership, is_president, org_access
 from apps.projects.models import Project
@@ -75,6 +76,7 @@ def transaction_add_view(request, org_slug):
         project_id = form.cleaned_data.get("project_id")
         tx.project = Project.objects.filter(id=project_id, organization=org).first() if project_id else None
         tx.save()
+        audit(request, "finance.recorded", tx.title, organization=org, type=tx.transaction_type, amount=tx.amount)
         messages.success(request, f"{tx.transaction_type} '{tx.title}' (₱{tx.amount:,.2f}) recorded!")
 
     return redirect("finance:ledger", org_slug=org.slug)
@@ -97,7 +99,8 @@ def transaction_delete_view(request, tx_id):
         return redirect("finance:ledger", org_slug=org.slug)
 
     tx_title = tx.title
-    tx.delete()
+    tx.soft_delete(request.user)
+    audit(request, "finance.deleted", tx_title, organization=org, type=tx.transaction_type, amount=tx.amount)
     messages.info(request, f"Removed transaction '{tx_title}'.")
 
     return redirect("finance:ledger", org_slug=org.slug)

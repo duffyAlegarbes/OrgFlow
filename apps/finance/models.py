@@ -4,11 +4,12 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import Q, Sum
 
+from apps.core.models import SoftDeleteModel, SoftDeleteQuerySet
 from apps.organizations.models import Organization
 from apps.projects.models import Project
 
 
-class TransactionQuerySet(models.QuerySet):
+class TransactionQuerySet(SoftDeleteQuerySet):
     def totals(self):
         """(income, expenses, balance) in one query."""
         zero = Decimal("0.00")
@@ -20,7 +21,12 @@ class TransactionQuerySet(models.QuerySet):
         return income, expenses, income - expenses
 
 
-class FinancialTransaction(models.Model):
+class TransactionManager(models.Manager.from_queryset(TransactionQuerySet)):
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
+
+class FinancialTransaction(SoftDeleteModel):
     TYPE_CHOICES = [
         ('Income', 'Income / Fund Allocation'),
         ('Expense', 'Expense'),
@@ -47,7 +53,8 @@ class FinancialTransaction(models.Model):
     recorded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='recorded_transactions')
     created_at = models.DateTimeField(auto_now_add=True)
 
-    objects = TransactionQuerySet.as_manager()
+    objects = TransactionManager()
+    all_objects = models.Manager.from_queryset(TransactionQuerySet)()
 
     class Meta:
         ordering = ['-transaction_date', '-created_at']

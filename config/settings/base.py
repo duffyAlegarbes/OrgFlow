@@ -100,6 +100,7 @@ DATABASES = {
     "default": dj_database_url.parse(
         _db_url,
         conn_max_age=600 if _is_postgres else 0,
+        conn_health_checks=_is_postgres,
         ssl_require=_is_postgres and env_bool("DATABASE_SSL", True),
     )
 }
@@ -108,6 +109,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # --- Auth -------------------------------------------------------------------
+
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.OrgFlowBackend"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

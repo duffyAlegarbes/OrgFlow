@@ -20,7 +20,7 @@
         <div class="cit-auth-wrapper row g-0">
 
             <!-- Left Column: CIT.edu Inspired Warm Gold Hero Showcase -->
-            <div class="col-md-6 cit-auth-hero p-4 p-lg-5 d-flex flex-column justify-content-between">
+            <div class="col-md-6 cit-auth-hero p-4 p-lg-5 d-flex flex-column justify-content-between order-2 order-md-1">
                 <div>
                     <span class="cit-built-badge mb-3">
                         <i class="bi bi-stars me-1 text-warning"></i>BUILT AROUND STUDENT LEADERS
@@ -57,21 +57,14 @@
             </div>
 
             <!-- Right Column: Clean Login Card -->
-            <div class="col-md-6 p-4 p-lg-5 bg-white d-flex flex-column justify-content-center">
+            <div class="col-md-6 p-4 p-lg-5 bg-white d-flex flex-column justify-content-center order-1 order-md-2">
                 <div class="mb-4">
                     <span class="text-uppercase fw-bold small" style="color: #801D1D; letter-spacing: 0.06em;">Welcome Back</span>
                     <h3 class="fw-bold text-dark mt-1 mb-1">Sign In to OrgFlow</h3>
                     <p class="text-muted small mb-0">Access your student organization workspace.</p>
                 </div>
 
-                {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert alert-success alert-dismissible fade show py-2 small rounded-3" role="alert">
-                            <i class="bi bi-check-circle-fill me-1"></i> {{ message }}
-                            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-                        </div>
-                    {% endfor %}
-                {% endif %}
+                
                 
                 {% if form.errors %}
                     <div class="alert alert-danger py-2 small rounded-3">
@@ -93,6 +86,7 @@
                         <label for="id_password" class="form-label small fw-bold text-dark">Password</label>
                         <input type="password" name="password" class="form-control cit-input" id="id_password" required autocomplete="current-password" placeholder="Enter your password">
                     </div>
+                    <div class="text-end mb-3"><a href="{% url 'accounts:password_reset' %}" class="small fw-semibold text-decoration-none" style="color: #801D1D;">Forgot password?</a></div>
 
                     <button type="submit" class="btn btn-org-primary w-100 py-2 text-uppercase" id="loginBtn" style="letter-spacing: 0.04em;">
                         <i class="bi bi-box-arrow-in-right me-1"></i> Log In

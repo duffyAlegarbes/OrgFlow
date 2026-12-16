@@ -55,8 +55,15 @@
                 Welcome to OrgFlow, <span class="text-maroon">{{ user.profile.full_name|default:user.username }}</span>!
             </h1>
             <p class="lead mx-auto mb-4" style="max-width: 620px; color: #4A3728; font-size: 1rem;">
-                You are not a member of any student organization yet. Explore active campus groups or register your own organization to start tracking your impact.
+                {% if pending_requests %}You have membership requests waiting for officer approval. Meanwhile, explore other campus groups.{% else %}You are not a member of any student organization yet. Explore active campus groups, request to join, or register a new organization for SSO approval.{% endif %}
             </p>
+            {% if pending_requests %}
+            <ul class="list-unstyled d-inline-block text-start mb-4" aria-label="Pending membership requests">
+                {% for req in pending_requests %}
+                <li class="mb-1"><i class="bi bi-hourglass-split text-warning me-1" aria-hidden="true"></i><a href="{% url 'organizations:detail' slug=req.organization.slug %}">{{ req.organization.name }}</a> <span class="text-muted small">pending since {{ req.created_at|date:"M j" }}</span></li>
+                {% endfor %}
+            </ul>
+            {% endif %}
             <div class="d-flex justify-content-center gap-3 flex-wrap">
                 <a href="{% url 'organizations:directory' %}" class="btn btn-org-primary px-4 py-2 text-uppercase" style="font-size: 0.85rem;">
                     <i class="bi bi-search"></i>Explore Organizations
@@ -312,7 +319,7 @@
                             </div>
                             <div class="overflow-hidden flex-grow-1">
                                 <h6 class="tile-title text-truncate">Budget &amp; Ledger</h6>
-                                <p class="tile-subtitle text-truncate">Balance: ₱{{ org_balance|floatformat:2 }}</p>
+                                <p class="tile-subtitle text-truncate">Balance: ₱{{ org_balance|floatformat:"2g" }}</p>
                             </div>
                         </a>
                     </div>

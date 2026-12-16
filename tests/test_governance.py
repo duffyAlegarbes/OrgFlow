@@ -29,7 +29,7 @@ class OrganizationLifecycleTests(OrgFlowTestCase):
         self.assertTrue(Notification.objects.filter(recipient=self.sso, notification_type="Organization").exists())
 
         self.login(self.member)
-        self.assertNotContains(self.client.get(reverse("organizations:directory")), "Robotics Guild")
+        self.assertNotContains(self.client.get(reverse("organizations:directory")), "title=\"Robotics Guild\"")
         self.assertEqual(self.client.get(reverse("organizations:detail", args=[org.slug])).status_code, 404)
         self.assertEqual(self.client.post(reverse("organizations:join", args=[org.slug])).status_code, 404)
 

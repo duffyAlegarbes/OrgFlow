@@ -43,11 +43,11 @@
         <div class="col-md-7">
             <div class="input-group">
                 <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                <input type="text" name="search" class="form-control cit-input border-start-0" placeholder="Search by organization name, acronym, or mission..." value="{{ query }}">
+                <input type="text" name="search" class="form-control cit-input border-start-0" placeholder="Search by organization name, acronym, or mission..." value="{{ query }}" aria-label="Search by organization name, acronym, or mission...">
             </div>
         </div>
         <div class="col-md-3">
-            <select name="category" class="form-select cit-input">
+            <select name="category" class="form-select cit-input" aria-label="Category">
                 <option value="">All Categories</option>
                 {% for key, label in categories %}
                     <option value="{{ key }}" {% if selected_category == key %}selected{% endif %}>{{ label }}</option>
@@ -121,4 +121,5 @@
         </div>
     {% endfor %}
 </div>
+{% include "partials/_pagination.html" %}
 {% endblock %}

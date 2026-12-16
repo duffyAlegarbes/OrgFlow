@@ -58,25 +58,18 @@
         </div>
         <div class="col-md-6 text-md-end">
             <span class="small fw-bold d-block" style="color: #4A3728;">
-                Allocated: <strong class="text-dark">₱{{ project.budget_allocated }}</strong> • 
-                Spent: <strong class="text-danger">₱{{ project_spent|floatformat:2 }}</strong>
+                Allocated: <strong class="text-dark">₱{{ project.budget_allocated|floatformat:"2g" }}</strong> • 
+                Spent: <strong class="text-danger">₱{{ project_spent|floatformat:"2g" }}</strong>
             </span>
             <span class="fs-5 fw-bold {% if project_remaining < 0 %}text-danger{% else %}text-success{% endif %}">
-                Remaining: ₱{{ project_remaining|floatformat:2 }}
+                Remaining: ₱{{ project_remaining|floatformat:"2g" }}
             </span>
         </div>
     </div>
 </div>
 
 <!-- Alerts -->
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show py-2 small mb-4 rounded-3" role="alert">
-            <i class="bi bi-info-circle-fill me-1"></i> {{ message }}
-            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-{% endif %}
+
 
 <div class="row g-4">
     <!-- Left Column: Description & Sub-Activities Checklist -->
@@ -154,7 +147,7 @@
                 </li>
                 <li class="list-group-item d-flex justify-content-between px-0">
                     <span class="text-muted">Total Budget:</span>
-                    <span class="fw-bold text-success">₱{{ project.budget_allocated }}</span>
+                    <span class="fw-bold text-success">₱{{ project.budget_allocated|floatformat:"2g" }}</span>
                 </li>
             </ul>
         </div>
@@ -215,7 +208,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-bold small text-dark">Project Status</label>
-                        <select name="status" class="form-select cit-input">
+                        <select name="status" class="form-select cit-input" aria-label="Status">
                             {% for key, label in statuses %}
                                 <option value="{{ key }}" {% if project.status == key %}selected{% endif %}>{{ label }}</option>
                             {% endfor %}

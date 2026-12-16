@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -34,8 +35,10 @@ def org_directory_view(request):
         user=request.user, status='Active'
     ).values_list('organization_id', flat=True)
 
+    page = Paginator(organizations, 24).get_page(request.GET.get("page"))
     return render(request, "organizations/directory.html", {
-        "organizations": organizations,
+        "organizations": page,
+        "page_obj": page,
         "query": query,
         "selected_category": selected_category,
         "categories": Organization.CATEGORY_CHOICES,
@@ -57,6 +60,10 @@ def org_detail_view(request, slug):
         organization=org, status='Active'
     ).select_related('user', 'user__profile')
 
+    roster_visible = bool(membership and membership.status == 'Active') or is_sso(request.user)
+    member_count = active_members.count()
+    if not roster_visible:
+        active_members = active_members.filter(role__in=['President', 'Officer', 'Adviser'])
     is_officer = membership and membership.status == 'Active' and membership.role in ['President', 'Officer']
     is_president = membership and membership.status == 'Active' and membership.role == 'President'
 
@@ -68,6 +75,8 @@ def org_detail_view(request, slug):
         "org": org,
         "membership": membership,
         "active_members": active_members,
+        "member_count": member_count,
+        "roster_visible": roster_visible,
         "is_officer": is_officer,
         "is_president": is_president,
         "pending_count": pending_count,

@@ -44,14 +44,7 @@
 </div>
 
 <!-- Alerts -->
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show py-2 small mb-4 rounded-3" role="alert">
-            <i class="bi bi-info-circle-fill me-1"></i> {{ message }}
-            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-{% endif %}
+
 
 <!-- Status Filter Pills -->
 <div class="card card-orgflow p-3 mb-4">
@@ -80,7 +73,7 @@
                             {{ p.get_status_display }}
                         </span>
                         <span class="text-success fw-bold small">
-                            <i class="bi bi-wallet2 me-1"></i>₱{{ p.budget_allocated }}
+                            <i class="bi bi-wallet2 me-1"></i>₱{{ p.budget_allocated|floatformat:"2g" }}
                         </span>
                     </div>
 

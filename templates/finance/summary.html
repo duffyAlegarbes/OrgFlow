@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Finance Summary - {{ org.name }}{% endblock %}
+{% block content %}
+<div class="card card-orgflow p-4 mb-4">
+    <a href="{% url 'organizations:detail' slug=org.slug %}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> {{ org.name }}</a>
+    <h1 class="h3 fw-bold mt-2 mb-1" style="color: #2D1212;"><i class="bi bi-wallet2 me-2" style="color: #801D1D;"></i>Finance Summary</h1>
+    <p class="small text-muted mb-0">Public totals for transparency. Itemized entries are visible to members and the Student Success Office.</p>
+</div>
+<div class="row g-3">
+    <div class="col-md-4"><div class="card card-orgflow p-4"><div class="small text-muted fw-bold text-uppercase">Total income</div><div class="fs-3 fw-bold text-success">₱{{ total_income|floatformat:"2g" }}</div></div></div>
+    <div class="col-md-4"><div class="card card-orgflow p-4"><div class="small text-muted fw-bold text-uppercase">Total expenses</div><div class="fs-3 fw-bold text-danger">₱{{ total_expenses|floatformat:"2g" }}</div></div></div>
+    <div class="col-md-4"><div class="card card-orgflow p-4"><div class="small text-muted fw-bold text-uppercase">Balance</div><div class="fs-3 fw-bold">₱{{ remaining_balance|floatformat:"2g" }}</div></div></div>
+</div>
+{% endblock %}

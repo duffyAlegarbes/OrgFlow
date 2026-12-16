@@ -40,14 +40,7 @@
 </div>
 
 <!-- Alerts -->
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'info' %}alert-info{% else %}alert-success{% endif %} alert-dismissible fade show py-2 small mb-4 rounded-3" role="alert">
-            <i class="bi bi-info-circle-fill me-1"></i> {{ message }}
-            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-{% endif %}
+
 
 <!-- Agendas List -->
 <div class="row g-4">

@@ -18,14 +18,7 @@
 </style>
 
 <!-- Alerts -->
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'info' %}alert-info{% else %}alert-success{% endif %} alert-dismissible fade show py-2 small mb-3 rounded-3" role="alert">
-            <i class="bi bi-info-circle-fill me-1"></i> {{ message }}
-            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-{% endif %}
+
 
 <!-- Warm Golden CIT.edu Org Profile Header -->
 <div class="cit-org-hero p-4 mb-4">
@@ -48,9 +41,12 @@
                             <i class="bi bi-person-badge-fill me-1 text-warning"></i>{{ membership.role }}
                         </span>
                     {% elif membership.status == 'Pending' %}
-                        <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">
+                        <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold badge-pending">
                             <i class="bi bi-hourglass-split me-1"></i>Membership Pending
                         </span>
+                        <form action="{% url 'organizations:leave' slug=org.slug %}" method="post" class="d-inline m-0">{% csrf_token %}
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 ms-2">Cancel request</button>
+                        </form>
                     {% endif %}
                 {% endif %}
             </div>
@@ -111,11 +107,13 @@
         <a href="{% url 'kpi:dashboard' org_slug=org.slug %}" class="cit-workspace-pill">
             <i class="bi bi-graph-up-arrow text-danger"></i>KPIs &amp; Agenda
         </a>
+        {% if membership.status == 'Active' or is_sso_user %}
         <a href="{% url 'accreditation:org_status' org_slug=org.slug %}" class="cit-workspace-pill">
             <i class="bi bi-patch-check-fill text-danger"></i>SSO Accreditation
         </a>
+        {% endif %}
         <a href="{% url 'finance:ledger' org_slug=org.slug %}" class="cit-workspace-pill">
-            <i class="bi bi-wallet2 text-danger"></i>Budget &amp; Ledger
+            <i class="bi bi-wallet2 text-danger"></i>{% if membership.status == 'Active' or is_sso_user %}Budget &amp; Ledger{% else %}Finance Summary{% endif %}
         </a>
     </div>
 </div>
@@ -134,15 +132,16 @@
         <div class="card card-orgflow p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="fw-bold mb-0" style="color: #2D1212;"><i class="bi bi-person-lines-fill me-2" style="color: #C99A08;"></i>Members &amp; Officers</h5>
-                <span class="badge bg-light text-dark border rounded-pill px-3">{{ active_members.count }} Active</span>
+                <span class="badge bg-light text-dark border rounded-pill px-3">{{ member_count }} Active</span>
             </div>
 
             <div class="row g-3">
+                {% if not roster_visible %}<p class="small text-muted mb-0 col-12">Showing officers only. The full roster is visible to members.</p>{% endif %}
                 {% for m in active_members %}
                     <div class="col-md-6">
                         <div class="p-3 border rounded-3 d-flex align-items-center gap-3 bg-light">
                             {% if m.user.profile.profile_image %}
-                                <img src="{{ m.user.profile.profile_image.url }}" class="rounded-circle border" style="width: 46px; height: 46px; object-fit: cover;">
+                                <img alt="" src="{{ m.user.profile.profile_image.url }}" class="rounded-circle border" style="width: 46px; height: 46px; object-fit: cover;">
                             {% else %}
                                 <div class="rounded-circle d-flex align-items-center justify-content-center text-white flex-shrink-0" style="width: 46px; height: 46px; background-color: #801D1D;">
                                     <i class="bi bi-person-fill"></i>

@@ -42,14 +42,7 @@
 </div>
 
 <!-- Alerts -->
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert {% if message.tags == 'warning' %}alert-warning{% elif message.tags == 'info' %}alert-info{% else %}alert-success{% endif %} alert-dismissible fade show py-2 small mb-4 rounded-3" role="alert">
-            <i class="bi bi-info-circle-fill me-1"></i> {{ message }}
-            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-{% endif %}
+
 
 <!-- Filters -->
 <div class="card card-orgflow p-3 mb-4">
@@ -62,7 +55,7 @@
         </div>
         <div class="col-12 col-md-5">
             <label for="deskSearch" class="form-label small fw-bold mb-1">Search organization</label>
-            <input id="deskSearch" type="search" name="search" value="{{ search }}" class="form-control cit-input" placeholder="Name or acronym">
+            <input id="deskSearch" type="search" name="search" value="{{ search }}" class="form-control cit-input" placeholder="Name or acronym" aria-label="Name or acronym">
         </div>
         <input type="hidden" name="status" value="{{ status_filter }}">
         <div class="col-12 col-md-3"><button class="btn btn-org-primary w-100" type="submit"><i class="bi bi-search"></i> Apply</button></div>

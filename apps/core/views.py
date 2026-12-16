@@ -1,9 +1,10 @@
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
 from apps.organizations.models import OrganizationMembership
+from apps.organizations.permissions import is_sso
 
 
 @login_required
@@ -13,6 +14,11 @@ def home_view(request):
     ).select_related('organization')
 
     has_organizations = user_memberships.exists()
+    if not has_organizations and is_sso(request.user):
+        return redirect("accreditation:sso_dashboard")
+    pending_requests = OrganizationMembership.objects.filter(
+        user=request.user, status="Pending"
+    ).select_related("organization")
 
     selected_membership = None
     selected_org = None
@@ -57,6 +63,7 @@ def home_view(request):
         'is_president': is_president,
         'total_orgs_joined': user_memberships.count(),
         'org_balance': org_balance,
+        'pending_requests': pending_requests,
     }
     return render(request, "core/home.html", context)
 

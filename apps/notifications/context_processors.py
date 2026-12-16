@@ -1,5 +1,6 @@
 from .models import Notification
 
+
 def unread_notifications(request):
     """Provides the live unread notification count globally across all templates."""
     if request.user.is_authenticated:

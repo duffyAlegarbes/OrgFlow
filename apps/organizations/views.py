@@ -1,13 +1,15 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+
+from apps.core.validators import validate_image_file
+from apps.notifications.services import notify, notify_org_officers
+
 from .forms import OrganizationForm
 from .models import Organization, OrganizationMembership
-from .permissions import OFFICER_ROLES, get_membership, is_president
-from apps.notifications.services import notify, notify_org_officers
-from orgflow_config.validators import validate_image_file
+
 
 @login_required
 def org_directory_view(request):
@@ -51,7 +53,7 @@ def org_detail_view(request, slug):
 
     is_officer = membership and membership.status == 'Active' and membership.role in ['President', 'Officer']
     is_president = membership and membership.status == 'Active' and membership.role == 'President'
-    
+
     pending_count = 0
     if is_officer:
         pending_count = OrganizationMembership.objects.filter(organization=org, status='Pending').count()
@@ -242,7 +244,7 @@ def manage_members_view(request, slug):
     active_members = OrganizationMembership.objects.filter(
         organization=org, status='Active'
     ).select_related('user', 'user__profile')
-    
+
     pending_requests = OrganizationMembership.objects.filter(
         organization=org, status='Pending'
     ).select_related('user', 'user__profile')

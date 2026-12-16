@@ -1,7 +1,7 @@
 from django import forms
 
+from apps.core.forms import BaseForm
 from apps.organizations.models import Organization
-from orgflow_config.forms import BaseForm
 
 from .models import PartnershipRequest, Post
 

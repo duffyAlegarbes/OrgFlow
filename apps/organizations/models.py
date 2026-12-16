@@ -1,7 +1,9 @@
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
 from django.utils.text import slugify
-from orgflow_config.validators import org_logo_upload_to
+
+from apps.core.validators import org_logo_upload_to
+
 
 class Organization(models.Model):
     CATEGORY_CHOICES = [
@@ -26,7 +28,7 @@ class Organization(models.Model):
     logo = models.ImageField(upload_to=org_logo_upload_to, blank=True, null=True)
     contact_email = models.EmailField(blank=True, help_text="Official organization email for inquiries")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Active')
-    
+
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="created_organizations")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

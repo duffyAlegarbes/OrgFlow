@@ -42,7 +42,8 @@ class OrgFlowTestCase(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        mk = lambda name, **kw: User.objects.create_user(name, f"{name}@cit.edu", PASSWORD, **kw)
+        def mk(name, **kw):
+            return User.objects.create_user(name, f"{name}@cit.edu", PASSWORD, **kw)
         cls.president = mk("pres")
         cls.officer = mk("off")
         cls.member = mk("mem")

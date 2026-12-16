@@ -1,6 +1,6 @@
 from django import forms
 
-from orgflow_config.forms import BaseForm, BaseModelForm
+from apps.core.forms import BaseForm, BaseModelForm
 
 from .models import AccreditationCycle
 

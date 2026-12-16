@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "phase-*/**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-only-not-secret
+      DJANGO_SETTINGS_MODULE: config.settings.test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements/dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Migrations up to date
+        run: python manage.py makemigrations --check --dry-run
+      - name: Tests (security matrix + seeded smoke)
+        run: python manage.py test tests
+      - name: Deploy checklist
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          DEBUG: "False"
+          USE_HTTPS: "True"
+          SECRET_KEY: ${{ github.run_id }}-ci-deploy-check-key-that-is-long-enough-for-django-checks
+          ALLOWED_HOSTS: orgflow.example.edu
+        run: python manage.py check --deploy --fail-level WARNING
+      - name: Static files collect
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          DEBUG: "False"
+        run: python manage.py collectstatic --noinput
+      - name: Dependency audit
+        run: pip-audit -r requirements/base.txt

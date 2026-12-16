@@ -3,7 +3,7 @@
 from django.conf import settings
 from django.db import migrations, models
 import django.db.models.deletion
-import orgflow_config.validators
+import apps.core.validators
 
 
 class Migration(migrations.Migration):
@@ -17,7 +17,7 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='document',
             name='file',
-            field=models.FileField(upload_to=orgflow_config.validators.org_document_upload_to),
+            field=models.FileField(upload_to=apps.core.validators.org_document_upload_to),
         ),
         migrations.AlterField(
             model_name='document',

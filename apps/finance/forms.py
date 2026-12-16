@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django import forms
 
-from orgflow_config.forms import BaseModelForm
+from apps.core.forms import BaseModelForm
 
 from .models import FinancialTransaction
 

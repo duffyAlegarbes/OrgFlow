@@ -1,5 +1,7 @@
 from django.contrib import admin
+
 from .models import Organization, OrganizationMembership
+
 
 @admin.register(Organization)
 class OrganizationAdmin(admin.ModelAdmin):

@@ -28,9 +28,9 @@
                     </p>
                 </div>
                 {% if unread_count > 0 %}
-                    <a href="{% url 'notifications:mark_all_read' %}" class="btn btn-org-primary btn-sm px-3 py-2">
-                        <i class="bi bi-check2-all"></i><span>Mark All as Read ({{ unread_count }})</span>
-                    </a>
+                    <form action="{% url 'notifications:mark_all_read' %}" method="post" class="m-0">{% csrf_token %}
+                        <button type="submit" class="btn btn-org-primary btn-sm px-3 py-2"><i class="bi bi-check2-all"></i><span>Mark All as Read ({{ unread_count }})</span></button>
+                    </form>
                 {% endif %}
             </div>
         </div>
@@ -64,14 +64,20 @@
                                 </div>
                                 <p class="mb-0 {% if not n.is_read %}fw-bold text-dark{% else %}text-muted{% endif %}">
                                     {{ n.message }}
+                                    {% if n.link %}
+                                    <form action="{% url 'notifications:mark_read' notif_id=n.id %}" method="post" class="d-inline">{% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ n.link }}">
+                                        <button type="submit" class="btn btn-link btn-sm p-0 ms-1 align-baseline fw-semibold">Open <i class="bi bi-arrow-right-short"></i></button>
+                                    </form>
+                                    {% endif %}
                                 </p>
                             </div>
                         </div>
 
                         {% if not n.is_read %}
-                            <a href="{% url 'notifications:mark_read' notif_id=n.id %}" class="btn btn-org-outline btn-sm">
-                                <i class="bi bi-check2"></i><span>Mark Read</span>
-                            </a>
+                            <form action="{% url 'notifications:mark_read' notif_id=n.id %}" method="post" class="m-0 d-inline">{% csrf_token %}
+                                <button type="submit" class="btn btn-org-outline btn-sm"><i class="bi bi-check2"></i><span>Mark Read</span></button>
+                            </form>
                         {% else %}
                             <span class="text-success small fw-semibold"><i class="bi bi-check2-all me-1"></i>Read</span>
                         {% endif %}
@@ -84,6 +90,7 @@
                     </div>
                 {% endfor %}
             </div>
+{% include "partials/_pagination.html" %}
         </div>
     </div>
 </div>

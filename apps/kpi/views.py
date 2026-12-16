@@ -1,159 +1,112 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
+from collections import defaultdict
+
 from django.contrib import messages
-from apps.organizations.models import Organization, OrganizationMembership
-from .models import StudentAgenda, KPITarget
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-@login_required(login_url='login:login')
+from apps.organizations.models import Organization
+from apps.organizations.permissions import org_access, sso_required
+
+from .forms import AgendaForm, KPIProgressForm, KPITargetForm
+from .models import KPITarget, StudentAgenda
+
+
+@login_required
 def kpi_dashboard_view(request, org_slug):
-    """Organization KPI workspace: View targets and recorded progress under each Student Agenda."""
+    """KPI targets grouped by institutional Student Agenda (2 queries total)."""
     org = get_object_or_404(Organization, slug=org_slug)
+    access = org_access(request.user, org)
 
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active'
-    ).first()
+    agendas = list(StudentAgenda.objects.all().order_by("-academic_year", "title"))
+    by_agenda = defaultdict(list)
+    for target in KPITarget.objects.filter(organization=org):
+        by_agenda[target.agenda_id].append(target)
 
-    is_officer = membership and membership.role in ['President', 'Officer']
-
-    # Retrieve all institutional student agendas
-    agendas = StudentAgenda.objects.all().order_by('-academic_year', 'title')
-
-    # Structure data: Group organization KPI targets by Agenda
-    agenda_data = []
-    total_targets = 0
-    total_achieved_pct = 0
-
+    agenda_data, total_targets, total_pct = [], 0, 0
     for agenda in agendas:
-        targets = KPITarget.objects.filter(organization=org, agenda=agenda)
-        target_count = targets.count()
-        total_targets += target_count
-
-        agenda_progress = 0
-        if target_count > 0:
-            agenda_progress = int(sum(t.progress_percentage for t in targets) / target_count)
-            total_achieved_pct += agenda_progress
-
-        agenda_data.append({
-            'agenda': agenda,
-            'targets': targets,
-            'progress': agenda_progress,
-        })
-
-    overall_progress = int(total_achieved_pct / agendas.count()) if agendas.count() > 0 else 0
+        targets = by_agenda.get(agenda.id, [])
+        progress = int(sum(t.progress_percentage for t in targets) / len(targets)) if targets else 0
+        total_targets += len(targets)
+        total_pct += progress
+        agenda_data.append({"agenda": agenda, "targets": targets, "progress": progress})
 
     return render(request, "kpi/dashboard.html", {
         "org": org,
-        "membership": membership,
-        "is_officer": is_officer,
+        **access,
         "agenda_data": agenda_data,
         "total_targets": total_targets,
-        "overall_progress": overall_progress,
+        "overall_progress": int(total_pct / len(agendas)) if agendas else 0,
     })
 
 
-@login_required(login_url='login:login')
+@login_required
 def kpi_target_create_view(request, org_slug):
-    """Allows officers to add a measurable KPI target under an institutional Agenda."""
     org = get_object_or_404(Organization, slug=org_slug)
-
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active', role__in=['President', 'Officer']
-    ).first()
-
-    if not membership:
+    if not org_access(request.user, org)["is_officer"]:
         messages.error(request, "Only officers can define KPI targets.")
         return redirect("kpi:dashboard", org_slug=org.slug)
 
-    agendas = StudentAgenda.objects.all()
-
     if request.method == "POST":
-        agenda_id = request.POST.get("agenda_id")
-        metric_name = request.POST.get("metric_name", "").strip()
-        target_value = request.POST.get("target_value")
-        achieved_value = request.POST.get("achieved_value") or 0.00
-
-        agenda = get_object_or_404(StudentAgenda, id=agenda_id)
-
-        if not metric_name or not target_value:
-            messages.error(request, "Metric name and target value are required.")
+        form = KPITargetForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, form.first_error())
             return redirect("kpi:create", org_slug=org.slug)
-
-        KPITarget.objects.create(
+        agenda = get_object_or_404(StudentAgenda, id=form.cleaned_data["agenda_id"])
+        target = KPITarget.objects.create(
             organization=org,
             agenda=agenda,
-            metric_name=metric_name,
-            target_value=target_value,
-            achieved_value=achieved_value,
+            metric_name=form.cleaned_data["metric_name"],
+            target_value=form.cleaned_data["target_value"],
+            achieved_value=form.cleaned_data.get("achieved_value") or 0,
         )
-
-        messages.success(request, f"Target '{metric_name}' defined under {agenda.title}!")
+        messages.success(request, f"Target '{target.metric_name}' defined under {agenda.title}!")
         return redirect("kpi:dashboard", org_slug=org.slug)
 
-    return render(request, "kpi/create.html", {
-        "org": org,
-        "agendas": agendas,
-    })
+    return render(request, "kpi/create.html", {"org": org, "agendas": StudentAgenda.objects.all()})
 
 
-@login_required(login_url='login:login')
+@login_required
+@require_POST
 def kpi_target_update_view(request, target_id):
-    """Allows officers to log progress/results on an existing KPI."""
-    target = get_object_or_404(KPITarget, id=target_id)
+    target = get_object_or_404(KPITarget.objects.select_related("organization"), id=target_id)
     org = target.organization
-
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active', role__in=['President', 'Officer']
-    ).first()
-
-    if not membership:
+    if not org_access(request.user, org)["is_officer"]:
         messages.error(request, "Only officers can update progress records.")
         return redirect("kpi:dashboard", org_slug=org.slug)
-
-    if request.method == "POST":
-        achieved_value = request.POST.get("achieved_value")
-        if achieved_value:
-            target.achieved_value = achieved_value
-            target.save()
-            messages.success(request, f"Updated progress for '{target.metric_name}' to {achieved_value}!")
-
+    form = KPIProgressForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, form.first_error())
+        return redirect("kpi:dashboard", org_slug=org.slug)
+    target.achieved_value = form.cleaned_data["achieved_value"]
+    target.save(update_fields=["achieved_value"])
+    messages.success(request, f"Updated progress for '{target.metric_name}' to {target.achieved_value}!")
     return redirect("kpi:dashboard", org_slug=org.slug)
 
-@login_required(login_url='login:login')
-def sso_agendas_view(request):
-    """SSO Staff: Create and manage institutional Student Agendas without /admin/."""
-    if not request.user.is_staff:
-        messages.error(request, "Access restricted to Student Success Office staff.")
-        return redirect("home:home")
 
+@sso_required
+def sso_agendas_view(request):
+    """SSO: create and manage institutional Student Agendas."""
     if request.method == "POST":
         action = request.POST.get("action")
-
         if action == "create_agenda":
-            title = request.POST.get("title", "").strip()
-            academic_year = request.POST.get("academic_year", "").strip()
-            description = request.POST.get("description", "").strip()
-
-            if not title or not academic_year or not description:
-                messages.error(request, "Title, Academic Year, and Description are required.")
+            form = AgendaForm(request.POST)
+            if not form.is_valid():
+                messages.error(request, form.first_error())
                 return redirect("kpi:sso_agendas")
-
-            StudentAgenda.objects.create(
-                title=title,
-                academic_year=academic_year,
-                description=description,
-            )
-            messages.success(request, f"Student Agenda '{title}' published!")
-
+            agenda = form.save()
+            messages.success(request, f"Student Agenda '{agenda.title}' published!")
         elif action == "delete_agenda":
-            agenda_id = request.POST.get("agenda_id")
-            agenda = get_object_or_404(StudentAgenda, id=agenda_id)
-            agenda_title = agenda.title
-            agenda.delete()
-            messages.info(request, f"Removed Student Agenda '{agenda_title}'.")
-
+            agenda = get_object_or_404(StudentAgenda, id=request.POST.get("agenda_id"))
+            in_use = agenda.kpi_targets.count()
+            if in_use:
+                messages.error(request, f"'{agenda.title}' has {in_use} KPI target(s) from organizations and can't be deleted.")
+            else:
+                agenda.delete()
+                messages.info(request, f"Removed Student Agenda '{agenda.title}'.")
+        else:
+            messages.error(request, "Unknown action.")
         return redirect("kpi:sso_agendas")
 
-    agendas = StudentAgenda.objects.all().order_by('-academic_year', 'title')
-    return render(request, "kpi/sso_agendas.html", {
-        "agendas": agendas,
-    })
+    agendas = StudentAgenda.objects.all().order_by("-academic_year", "title")
+    return render(request, "kpi/sso_agendas.html", {"agendas": agendas})

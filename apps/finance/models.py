@@ -1,7 +1,22 @@
+from decimal import Decimal
+
 from django.db import models
+from django.db.models import Q, Sum
 from django.contrib.auth.models import User
 from apps.organizations.models import Organization
 from apps.projects.models import Project
+
+class TransactionQuerySet(models.QuerySet):
+    def totals(self):
+        """(income, expenses, balance) in one query."""
+        zero = Decimal("0.00")
+        agg = self.aggregate(
+            income=Sum("amount", filter=Q(transaction_type="Income")),
+            expenses=Sum("amount", filter=Q(transaction_type="Expense")),
+        )
+        income, expenses = agg["income"] or zero, agg["expenses"] or zero
+        return income, expenses, income - expenses
+
 
 class FinancialTransaction(models.Model):
     TYPE_CHOICES = [
@@ -30,8 +45,11 @@ class FinancialTransaction(models.Model):
     recorded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='recorded_transactions')
     created_at = models.DateTimeField(auto_now_add=True)
 
+    objects = TransactionQuerySet.as_manager()
+
     class Meta:
         ordering = ['-transaction_date', '-created_at']
+        indexes = [models.Index(fields=['organization', 'transaction_type'])]
 
     def __str__(self):
         return f"[{self.transaction_type}] {self.title} - ₱{self.amount}"

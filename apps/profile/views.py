@@ -1,10 +1,13 @@
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import Profile
 from orgflow_config.validators import validate_image_file
 
-@login_required(login_url='login:login')
+@login_required
 def profile_view(request):
     profile, created = Profile.objects.get_or_create(user=request.user)
 
@@ -33,9 +36,18 @@ def profile_view(request):
             profile.bio = bio
             profile.save()
 
-            # Update User Institutional Email
-            request.user.email = email
-            request.user.save()
+            # Update User Institutional Email (validated + unique)
+            if email:
+                try:
+                    validate_email(email)
+                except ValidationError:
+                    messages.error(request, "Please enter a valid email address.")
+                    return redirect("profile:profile")
+                if User.objects.filter(email__iexact=email).exclude(pk=request.user.pk).exists():
+                    messages.error(request, "That email is already used by another account.")
+                    return redirect("profile:profile")
+            request.user.email = email.lower()
+            request.user.save(update_fields=["email"])
 
             messages.success(request, "Academic profile details updated successfully!")
             return redirect("profile:profile")

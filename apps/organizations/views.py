@@ -2,11 +2,14 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
+from django.views.decorators.http import require_POST
+from .forms import OrganizationForm
 from .models import Organization, OrganizationMembership
-from apps.notifications.models import Notification
+from .permissions import OFFICER_ROLES, get_membership, is_president
+from apps.notifications.services import notify, notify_org_officers
 from orgflow_config.validators import validate_image_file
 
-@login_required(login_url='login:login')
+@login_required
 def org_directory_view(request):
     query = request.GET.get('search', '').strip()
     selected_category = request.GET.get('category', '').strip()
@@ -35,7 +38,7 @@ def org_directory_view(request):
     })
 
 
-@login_required(login_url='login:login')
+@login_required
 def org_detail_view(request, slug):
     org = get_object_or_404(Organization, slug=slug)
 
@@ -63,29 +66,22 @@ def org_detail_view(request, slug):
     })
 
 
-@login_required(login_url='login:login')
+@login_required
 def org_create_view(request):
     if request.method == "POST":
-        name = request.POST.get("name", "").strip()
-        acronym = request.POST.get("acronym", "").strip()
-        category = request.POST.get("category", "Academic")
-        contact_email = request.POST.get("contact_email", "").strip()
-        description = request.POST.get("description", "").strip()
-        logo = request.FILES.get("logo")
-
-        if not name or not description:
-            messages.error(request, "Organization Name and Description are required.")
+        form = OrganizationForm(request.POST, request.FILES)
+        if not form.is_valid():
+            messages.error(request, form.first_error())
             return redirect("organizations:create")
-
-        if Organization.objects.filter(name__iexact=name).exists():
-            messages.error(request, f"An organization named '{name}' already exists.")
-            return redirect("organizations:create")
-
+        logo = form.cleaned_data.get("logo")
         if logo:
             is_valid, error_msg = validate_image_file(logo)
             if not is_valid:
                 messages.error(request, error_msg)
                 return redirect("organizations:create")
+        data = form.cleaned_data
+        name, acronym, category = data["name"], data["acronym"], data["category"]
+        contact_email, description = data["contact_email"], data["description"]
 
         # 1. Create Organization
         org = Organization.objects.create(
@@ -115,10 +111,11 @@ def org_create_view(request):
     })
 
 
-@login_required(login_url='login:login')
+@login_required
+@require_POST
 def org_join_view(request, slug):
     """Submits a membership request to an organization."""
-    org = get_object_or_404(Organization, slug=slug)
+    org = get_object_or_404(Organization, slug=slug, status='Active')
 
     membership, created = OrganizationMembership.objects.get_or_create(
         user=request.user,
@@ -134,14 +131,22 @@ def org_join_view(request, slug):
         elif membership.status == 'Rejected':
             membership.status = 'Pending'
             membership.save()
+            created = True
             messages.success(request, "Your membership request has been re-submitted for review.")
     else:
         messages.success(request, f"Membership request submitted to {org.name}! Awaiting officer approval.")
+    if created:
+        notify_org_officers(
+            org, f"@{request.user.username} requested to join {org.name}.",
+            include_adviser=False, notification_type="Membership",
+            link=f"/organizations/{org.slug}/manage-members/",
+        )
 
     return redirect("organizations:detail", slug=org.slug)
 
 
-@login_required(login_url='login:login')
+@login_required
+@require_POST
 def org_leave_view(request, slug):
     """Allows a member to leave an organization."""
     org = get_object_or_404(Organization, slug=slug)
@@ -161,7 +166,7 @@ def org_leave_view(request, slug):
     return redirect("organizations:directory")
 
 
-@login_required(login_url='login:login')
+@login_required
 def manage_members_view(request, slug):
     """Officer dashboard for reviewing requests, assigning roles, and managing members."""
     org = get_object_or_404(Organization, slug=slug)
@@ -183,39 +188,53 @@ def manage_members_view(request, slug):
         target_membership_id = request.POST.get("membership_id")
         target_membership = get_object_or_404(OrganizationMembership, id=target_membership_id, organization=org)
 
+        target = target_membership
+        is_self = target.user_id == request.user.id
+        active_presidents = OrganizationMembership.objects.filter(organization=org, role='President', status='Active')
+
         if action == "update_role" and is_president:
             new_role = request.POST.get("new_role")
-            if new_role in ['President', 'Officer', 'Member', 'Adviser']:
-                target_membership.role = new_role
-                target_membership.save()
-                messages.success(request, f"Updated {target_membership.user.username}'s role to {new_role}.")
+            valid_roles = dict(OrganizationMembership.ROLE_CHOICES)
+            if target.status != 'Active':
+                messages.error(request, "Roles can only be assigned to active members.")
+            elif new_role not in valid_roles:
+                messages.error(request, "Invalid role.")
+            elif target.role == 'President' and new_role != 'President' and active_presidents.count() <= 1:
+                messages.error(request, "An organization must always have at least one President. Appoint another President first.")
+            else:
+                target.role = new_role
+                target.save(update_fields=["role", "updated_at"])
+                notify(target.user, f"Your role in {org.name} is now {valid_roles[new_role]}.",
+                       notification_type="Membership", link=f"/organizations/{org.slug}/")
+                messages.success(request, f"Updated {target.user.username}'s role to {new_role}.")
 
         elif action == "remove_member" and is_president:
-            if target_membership.user == request.user:
+            if is_self:
                 messages.error(request, "You cannot remove yourself from this panel.")
+            elif target.role == 'President' and target.status == 'Active' and active_presidents.count() <= 1:
+                messages.error(request, "You cannot remove the only President.")
             else:
-                target_membership.delete()
-                messages.success(request, f"Removed {target_membership.user.username} from the organization.")
+                target.delete()
+                messages.success(request, f"Removed {target.user.username} from the organization.")
 
-        elif action == "approve_request":
-            target_membership.status = 'Active'
-            target_membership.save()
-            Notification.objects.create(
-                recipient=target_membership.user,
-                notification_type='Membership',
-                message=f"Welcome! Your request to join {org.name} has been approved."
-            )
-            messages.success(request, f"Approved {target_membership.user.username}'s membership!")
-
-        elif action == "reject_request":
-            target_membership.status = 'Rejected'
-            target_membership.save()
-            Notification.objects.create(
-                recipient=target_membership.user,
-                notification_type='Membership',
-                message=f"Update: Your request to join {org.name} was declined."
-            )
-            messages.info(request, f"Rejected {target_membership.user.username}'s membership request.")
+        elif action in ("approve_request", "reject_request"):
+            if target.status != 'Pending':
+                messages.error(request, "That request is no longer pending.")
+            elif action == "approve_request":
+                target.status = 'Active'
+                target.role = 'Member'
+                target.save(update_fields=["status", "role", "updated_at"])
+                notify(target.user, f"Welcome! Your request to join {org.name} has been approved.",
+                       notification_type="Membership", link=f"/organizations/{org.slug}/")
+                messages.success(request, f"Approved {target.user.username}'s membership!")
+            else:
+                target.status = 'Rejected'
+                target.save(update_fields=["status", "updated_at"])
+                notify(target.user, f"Update: Your request to join {org.name} was declined.",
+                       notification_type="Membership")
+                messages.info(request, f"Rejected {target.user.username}'s membership request.")
+        else:
+            messages.error(request, "You don't have permission to perform that action.")
 
         return redirect("organizations:manage_members", slug=org.slug)
 

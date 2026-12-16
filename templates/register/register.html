@@ -58,15 +58,9 @@
                 </div>
 
                 {% if form.errors %}
-                    <div class="alert alert-danger py-2 small rounded-3">
-                        <strong>Registration failed:</strong>
-                        <ul class="mb-0 ps-3">
-                            {% for field in form %}
-                                {% for error in field.errors %}
-                                    <li>{{ field.label }}: {{ error }}</li>
-                                {% endfor %}
-                            {% endfor %}
-                        </ul>
+                    <div class="alert alert-danger py-2 small rounded-3" role="alert">
+                        <strong>Please fix the highlighted fields below.</strong>
+                        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
                     </div>
                 {% endif %}
 
@@ -74,19 +68,30 @@
                     {% csrf_token %}
                     
                     {% for field in form %}
+                        {% if field.name == 'privacy_consent' %}
+                        <div class="form-check mb-3">
+                            <input type="checkbox" name="{{ field.name }}" class="form-check-input" id="{{ field.id_for_label }}" required {% if field.value %}checked{% endif %}>
+                            <label for="{{ field.id_for_label }}" class="form-check-label small fw-bold text-dark">{{ field.label }}</label>
+                            <div class="form-text text-muted" style="font-size: 0.8rem;">{{ field.help_text }}</div>
+                            {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                        {% else %}
                         <div class="mb-3">
                             <label for="{{ field.id_for_label }}" class="form-label small fw-bold text-dark">{{ field.label }}</label>
-                            <input type="{{ field.field.widget.input_type|default:'text' }}" 
-                                   name="{{ field.name }}" 
-                                   class="form-control cit-input" 
-                                   id="{{ field.id_for_label }}" 
+                            <input type="{{ field.field.widget.input_type|default:'text' }}"
+                                   name="{{ field.name }}"
+                                   class="form-control cit-input{% if field.errors %} is-invalid{% endif %}"
+                                   id="{{ field.id_for_label }}"
+                                   {% if field.field.widget.input_type != 'password' %}value="{{ field.value|default_if_none:'' }}"{% endif %}
+                                   {% if field.name == 'username' %}autocomplete="username" autocapitalize="none"{% elif field.name == 'email' %}autocomplete="email"{% elif field.name == 'full_name' %}autocomplete="name"{% else %}autocomplete="new-password"{% endif %}
+                                   {% if field.help_text %}aria-describedby="{{ field.id_for_label }}_help"{% endif %}
                                    required>
+                            {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                             {% if field.help_text %}
-                                <div class="form-text text-muted" style="font-size: 0.74rem;">
-                                    {{ field.help_text|safe }}
-                                </div>
+                                <div class="form-text text-muted" id="{{ field.id_for_label }}_help" style="font-size: 0.78rem;">{{ field.help_text|safe }}</div>
                             {% endif %}
                         </div>
+                        {% endif %}
                     {% endfor %}
 
                     <button type="submit" class="btn btn-org-gold w-100 py-2 mt-2 text-uppercase" id="registerBtn" style="letter-spacing: 0.04em;">

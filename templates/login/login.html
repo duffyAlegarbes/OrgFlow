@@ -82,15 +82,16 @@
 
                 <form method="post" id="loginForm">
                     {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
                     
                     <div class="mb-3">
                         <label for="id_username" class="form-label small fw-bold text-dark">Username</label>
-                        <input type="text" name="username" class="form-control cit-input" id="id_username" required placeholder="Enter your username">
+                        <input type="text" name="username" class="form-control cit-input" id="id_username" required autocomplete="username" autocapitalize="none" value="{{ form.username.value|default_if_none:'' }}" placeholder="Enter your username">
                     </div>
 
                     <div class="mb-4">
                         <label for="id_password" class="form-label small fw-bold text-dark">Password</label>
-                        <input type="password" name="password" class="form-control cit-input" id="id_password" required placeholder="Enter your password">
+                        <input type="password" name="password" class="form-control cit-input" id="id_password" required autocomplete="current-password" placeholder="Enter your password">
                     </div>
 
                     <button type="submit" class="btn btn-org-primary w-100 py-2 text-uppercase" id="loginBtn" style="letter-spacing: 0.04em;">

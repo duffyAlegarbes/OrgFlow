@@ -1,10 +1,9 @@
 from decimal import Decimal
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
 from apps.organizations.models import OrganizationMembership
 
-@login_required(login_url='login:login')
+@login_required
 def home_view(request):
     user_memberships = OrganizationMembership.objects.filter(
         user=request.user, status='Active'
@@ -42,9 +41,7 @@ def home_view(request):
                 organization=selected_org, status='Pending'
             ).count()
 
-        org_income = selected_org.transactions.filter(transaction_type='Income').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-        org_expenses = selected_org.transactions.filter(transaction_type='Expense').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-        org_balance = org_income - org_expenses
+        _, _, org_balance = selected_org.transactions.all().totals()
 
     context = {
         'has_organizations': has_organizations,

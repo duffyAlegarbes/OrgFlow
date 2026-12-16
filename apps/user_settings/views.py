@@ -5,7 +5,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib import messages
 from .models import UserSettings
 
-@login_required(login_url='login:login')
+@login_required
 def settings_view(request):
     settings_obj, created = UserSettings.objects.get_or_create(user=request.user)
     password_form = PasswordChangeForm(user=request.user)

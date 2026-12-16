@@ -1,44 +1,46 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from apps.organizations.models import Organization, OrganizationMembership
-from .models import Post, PartnershipRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-@login_required(login_url='login:login')
+from apps.organizations.models import Organization, OrganizationMembership
+from apps.organizations.permissions import OFFICER_ROLES, get_membership, is_officer, is_president
+
+from .forms import PostEditForm, PostForm
+from .models import PartnershipRequest, Post
+
+
+def _can_manage_post(user, post):
+    """Org President, or the author while they are still an officer of that org."""
+    membership = get_membership(user, post.organization)
+    return is_president(membership) or (post.author_id == user.id and is_officer(membership))
+
+
+@login_required
 def post_feed_view(request):
     """Campus-wide feed displaying announcements, events, and partnership requests."""
     posts = Post.objects.select_related(
-        'organization', 'author', 'author__profile', 'partnership_details'
-    ).order_by('-created_at')
+        "organization", "author", "author__profile", "partnership_details"
+    ).order_by("-created_at")
 
-    # Filtering
-    post_type = request.GET.get('type', '').strip()
-    org_slug = request.GET.get('org', '').strip()
-    search_query = request.GET.get('search', '').strip()
-
+    post_type = request.GET.get("type", "").strip()
+    org_slug = request.GET.get("org", "").strip()
+    search_query = request.GET.get("search", "").strip()
     if post_type:
         posts = posts.filter(post_type=post_type)
     if org_slug:
         posts = posts.filter(organization__slug=org_slug)
     if search_query:
         posts = posts.filter(
-            Q(title__icontains=search_query) |
-            Q(content__icontains=search_query) |
-            Q(organization__name__icontains=search_query)
+            Q(title__icontains=search_query) | Q(content__icontains=search_query) | Q(organization__name__icontains=search_query)
         )
 
-    # Check organizations where the current user is an active President or Officer
-    officer_memberships = OrganizationMembership.objects.filter(
-        user=request.user, status='Active', role__in=['President', 'Officer']
-    ).select_related('organization')
-
-    can_publish = officer_memberships.exists()
-    
-    # Pre-fetch org IDs where user is President (for moderation/delete permissions)
-    president_org_ids = list(
-        officer_memberships.filter(role='President').values_list('organization_id', flat=True)
+    officer_memberships = list(
+        OrganizationMembership.objects.filter(user=request.user, status="Active", role__in=OFFICER_ROLES)
     )
+    president_org_ids = [m.organization_id for m in officer_memberships if m.role == "President"]
+    officer_org_ids = [m.organization_id for m in officer_memberships]
 
     return render(request, "posts/feed.html", {
         "posts": posts,
@@ -46,96 +48,74 @@ def post_feed_view(request):
         "selected_type": post_type,
         "selected_org_slug": org_slug,
         "search_query": search_query,
-        "can_publish": can_publish,
+        "can_publish": bool(officer_memberships),
         "president_org_ids": president_org_ids,
-        "all_orgs": Organization.objects.filter(status='Active'),
+        "officer_org_ids": officer_org_ids,
+        "all_orgs": Organization.objects.filter(status="Active").only("name", "slug", "acronym"),
     })
 
 
-@login_required(login_url='login:login')
+@login_required
 def post_create_view(request):
-    """Allows officers to publish posts under an organization they manage."""
     officer_memberships = OrganizationMembership.objects.filter(
-        user=request.user, status='Active', role__in=['President', 'Officer']
-    ).select_related('organization')
-
+        user=request.user, status="Active", role__in=OFFICER_ROLES
+    ).select_related("organization")
     if not officer_memberships.exists():
         messages.error(request, "Only organization officers can publish official posts or partnership requests.")
         return redirect("posts:feed")
 
     if request.method == "POST":
-        org_id = request.POST.get("organization_id")
-        title = request.POST.get("title", "").strip()
-        content = request.POST.get("content", "").strip()
-        post_type = request.POST.get("post_type", "General")
-
-        # Anti-Impersonation Check: Verify user is genuinely an active officer of the chosen org
-        valid_membership = officer_memberships.filter(organization_id=org_id).first()
-        if not valid_membership:
+        form = PostForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, form.first_error())
+            return redirect("posts:create")
+        data = form.cleaned_data
+        membership = officer_memberships.filter(organization_id=data["organization_id"]).first()
+        if not membership:
             messages.error(request, "Unauthorized organization selection. You cannot post on behalf of this organization.")
             return redirect("posts:create")
 
-        if not title or not content:
-            messages.error(request, "Post Title and Content are required.")
-            return redirect("posts:create")
-
-        # Create Post
         post = Post.objects.create(
-            organization=valid_membership.organization,
-            author=request.user,
-            title=title,
-            content=content,
-            post_type=post_type,
+            organization=membership.organization, author=request.user,
+            title=data["title"], content=data["content"], post_type=data["post_type"],
         )
-
-        # Create Partnership Details if Post Type is Partnership
-        if post_type == 'Partnership':
-            target_category = request.POST.get("target_category", "Any Organization").strip()
+        if post.post_type == "Partnership":
             PartnershipRequest.objects.create(
-                post=post,
-                target_category=target_category,
-                status='Open'
+                post=post, target_category=(data.get("target_category") or "Any Organization").strip(), status="Open"
             )
-
         messages.success(request, f"Post '{post.title}' published to the Campus Feed!")
         return redirect("posts:feed")
-
-    # Optional pre-selection if navigated from a specific organization profile
-    preselect_slug = request.GET.get('org', '')
 
     return render(request, "posts/create.html", {
         "officer_memberships": officer_memberships,
         "post_types": Post.POST_TYPE_CHOICES,
         "target_categories": Organization.CATEGORY_CHOICES,
-        "preselect_slug": preselect_slug,
+        "preselect_slug": request.GET.get("org", ""),
     })
 
 
-@login_required(login_url='login:login')
+@login_required
 def post_edit_view(request, post_id):
-    """Allows the author or the organization's President to edit a post."""
-    post = get_object_or_404(Post, id=post_id)
-
-    is_president = OrganizationMembership.objects.filter(
-        user=request.user, organization=post.organization, status='Active', role='President'
-    ).exists()
-
-    if post.author != request.user and not is_president:
+    post = get_object_or_404(Post.objects.select_related("organization"), id=post_id)
+    if not _can_manage_post(request.user, post):
         messages.error(request, "You do not have permission to edit this post.")
         return redirect("posts:feed")
 
     if request.method == "POST":
-        post.title = request.POST.get("title", post.title).strip()
-        post.content = request.POST.get("content", post.content).strip()
-        post.save()
-
-        # Update partnership status if applicable
-        if post.post_type == 'Partnership' and hasattr(post, 'partnership_details'):
+        form = PostEditForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, form.first_error())
+            return redirect("posts:edit", post_id=post.id)
+        data = form.cleaned_data
+        post.title, post.content = data["title"], data["content"]
+        post.save(update_fields=["title", "content"])
+        if post.post_type == "Partnership" and hasattr(post, "partnership_details"):
             partnership = post.partnership_details
-            partnership.target_category = request.POST.get("target_category", partnership.target_category).strip()
-            partnership.status = request.POST.get("partnership_status", partnership.status)
+            if data.get("target_category"):
+                partnership.target_category = data["target_category"].strip()
+            if data.get("partnership_status"):
+                partnership.status = data["partnership_status"]
             partnership.save()
-
         messages.success(request, "Post updated successfully!")
         return redirect("posts:feed")
 
@@ -146,20 +126,14 @@ def post_edit_view(request, post_id):
     })
 
 
-@login_required(login_url='login:login')
+@login_required
+@require_POST
 def post_delete_view(request, post_id):
-    """Allows the author or organization's President to delete a post."""
-    post = get_object_or_404(Post, id=post_id)
-
-    is_president = OrganizationMembership.objects.filter(
-        user=request.user, organization=post.organization, status='Active', role='President'
-    ).exists()
-
-    if post.author != request.user and not is_president:
+    post = get_object_or_404(Post.objects.select_related("organization"), id=post_id)
+    if not _can_manage_post(request.user, post):
         messages.error(request, "You do not have permission to delete this post.")
         return redirect("posts:feed")
-
-    post_title = post.title
+    title = post.title
     post.delete()
-    messages.success(request, f"Post '{post_title}' deleted.")
+    messages.success(request, f"Post '{title}' deleted.")
     return redirect("posts:feed")

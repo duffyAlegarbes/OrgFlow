@@ -11,7 +11,7 @@ class Post(models.Model):
     ]
 
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='posts')
-    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='posts')
+    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='posts')
     title = models.CharField(max_length=200)
     content = models.TextField()
     post_type = models.CharField(max_length=30, choices=POST_TYPE_CHOICES, default='General')

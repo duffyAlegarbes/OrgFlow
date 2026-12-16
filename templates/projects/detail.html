@@ -103,9 +103,11 @@
                     {% for act in activities %}
                         <div class="list-group-item p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <div class="d-flex align-items-center gap-3">
-                                <a href="{% url 'projects:activity_toggle' activity_id=act.id %}" class="btn btn-sm {% if act.status == 'Done' %}btn-success{% else %}btn-outline-secondary{% endif %} rounded-circle p-1" style="width: 32px; height: 32px;" title="Toggle Completion">
+                                <form action="{% url 'projects:activity_toggle' activity_id=act.id %}" method="post" class="m-0">{% csrf_token %}
+                                <button type="submit" aria-label="Toggle completion of {{ act.title }}" class="btn btn-sm {% if act.status == 'Done' %}btn-success{% else %}btn-outline-secondary{% endif %} rounded-circle p-1" style="width: 32px; height: 32px;" title="Toggle Completion">
                                     <i class="bi {% if act.status == 'Done' %}bi-check-lg{% else %}bi-circle{% endif %}"></i>
-                                </a>
+                                </button>
+                                </form>
                                 <div>
                                     <h6 class="mb-0 fw-bold {% if act.status == 'Done' %}text-decoration-line-through text-muted{% else %}text-dark{% endif %}">
                                         {{ act.title }}

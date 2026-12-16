@@ -133,13 +133,13 @@
                             <td class="small text-muted">{{ doc.uploaded_at|date:"M d, Y" }}</td>
                             <td class="text-end pe-4">
                                 <div class="d-inline-flex gap-1">
-                                    <a href="{{ doc.file.url }}" class="btn btn-org-outline btn-sm" download target="_blank" title="Download File">
+                                    <a href="{% url 'documents:download' doc_id=doc.id %}" class="btn btn-org-outline btn-sm" title="Download File">
                                         <i class="bi bi-download"></i><span>Download</span>
                                     </a>
                                     {% if is_officer %}
-                                        <a href="{% url 'documents:delete' doc_id=doc.id %}" class="btn btn-outline-danger btn-sm rounded-circle" onclick="return confirm('Are you sure you want to permanently delete this document?');" title="Delete">
-                                            <i class="bi bi-trash-fill"></i>
-                                        </a>
+                                        <form action="{% url 'documents:delete' doc_id=doc.id %}" method="post" class="m-0 d-inline" onsubmit="return confirm('Are you sure you want to permanently delete this document?');">{% csrf_token %}
+                                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle" title="Delete" aria-label="Delete {{ doc.title }}"><i class="bi bi-trash-fill"></i></button>
+                                        </form>
                                     {% endif %}
                                 </div>
                             </td>

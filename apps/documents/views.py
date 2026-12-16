@@ -1,48 +1,50 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
+import mimetypes
+import os
+
 from django.contrib import messages
-from django.db.models import Q
-from apps.organizations.models import Organization, OrganizationMembership
-from .models import Document
+from django.contrib.auth.decorators import login_required
+from django.db.models import ProtectedError, Q
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from apps.organizations.models import Organization
+from apps.organizations.permissions import get_membership, is_president, is_sso, org_access
 from orgflow_config.validators import validate_document_file
 
-@login_required(login_url='login:login')
+from .forms import DocumentUploadForm
+from .models import Document
+
+
+def can_view_document(user, doc):
+    """Public docs: any signed-in user. Private docs: active members of the org and SSO staff."""
+    if doc.is_public:
+        return True
+    return is_sso(user) or get_membership(user, doc.organization) is not None
+
+
+@login_required
 def document_list_view(request, org_slug):
     """Displays the categorized document repository for an organization."""
     org = get_object_or_404(Organization, slug=org_slug)
+    access = org_access(request.user, org)
 
-    # Check user's membership status in this organization
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active'
-    ).first()
-
-    is_member = membership is not None
-    is_officer = is_member and membership.role in ['President', 'Officer']
-
-    # Filter documents
-    documents = Document.objects.filter(organization=org)
-    
-    # Non-members only see public documents
-    if not is_member:
+    documents = Document.objects.filter(organization=org).select_related("uploaded_by")
+    if not (access["is_member"] or access["is_sso"]):
         documents = documents.filter(is_public=True)
 
-    # Category and Search filters
-    category = request.GET.get('category', '').strip()
-    search_query = request.GET.get('search', '').strip()
-
+    category = request.GET.get("category", "").strip()
+    search_query = request.GET.get("search", "").strip()
     if category:
         documents = documents.filter(category=category)
     if search_query:
-        documents = documents.filter(
-            Q(title__icontains=search_query) | Q(category__icontains=search_query)
-        )
+        documents = documents.filter(Q(title__icontains=search_query) | Q(category__icontains=search_query))
 
+    documents = documents.order_by("-uploaded_at")
     return render(request, "documents/list.html", {
         "org": org,
-        "documents": documents.order_by('-uploaded_at'),
-        "membership": membership,
-        "is_officer": is_officer,
-        "is_member": is_member,
+        "documents": documents,
+        **access,
         "categories": Document.CATEGORY_CHOICES,
         "selected_category": category,
         "search_query": search_query,
@@ -50,71 +52,77 @@ def document_list_view(request, org_slug):
     })
 
 
-@login_required(login_url='login:login')
+@login_required
+def document_download_view(request, doc_id):
+    """Streams a document only to users allowed to see it (never via public /media/)."""
+    doc = get_object_or_404(Document.objects.select_related("organization"), id=doc_id)
+    if not can_view_document(request.user, doc):
+        raise Http404("Document not found")
+    try:
+        handle = doc.file.open("rb")
+    except (FileNotFoundError, ValueError):
+        raise Http404("File missing from storage")
+    ext = os.path.splitext(doc.file.name)[1].lower()
+    filename = f"{doc.title}{ext}".replace('"', "")
+    content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    inline = request.GET.get("inline") == "1" and ext in (".pdf", ".png", ".jpg", ".jpeg")
+    response = FileResponse(handle, as_attachment=not inline, filename=filename, content_type=content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@login_required
+@require_POST
 def document_upload_view(request, org_slug):
     """Handles secure file uploads by organization officers."""
     org = get_object_or_404(Organization, slug=org_slug)
-
-    # Permission check: Only active Officers and Presidents can upload
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active', role__in=['President', 'Officer']
-    ).first()
-
-    if not membership:
+    if not org_access(request.user, org)["is_officer"]:
         messages.error(request, "Only organization officers have permission to upload official documents.")
         return redirect("documents:list", org_slug=org.slug)
 
-    if request.method == "POST":
-        title = request.POST.get("title", "").strip()
-        category = request.POST.get("category", "Other")
-        is_public = request.POST.get("is_public") == "on"
-        file = request.FILES.get("file")
-
-        if not title or not file:
-            messages.error(request, "Document title and a file upload are required.")
-            return redirect("documents:list", org_slug=org.slug)
-
-        is_valid, error_msg = validate_document_file(file)
-        if not is_valid:
-            messages.error(request, error_msg)
-            return redirect("documents:list", org_slug=org.slug)
-
-        Document.objects.create(
-            organization=org,
-            uploaded_by=request.user,
-            title=title,
-            category=category,
-            file=file,
-            is_public=is_public,
-        )
-
-        messages.success(request, f"Document '{title}' successfully uploaded to the repository!")
+    form = DocumentUploadForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, form.first_error())
         return redirect("documents:list", org_slug=org.slug)
 
+    upload = form.cleaned_data["file"]
+    is_valid, error_msg = validate_document_file(upload)
+    if not is_valid:
+        messages.error(request, error_msg)
+        return redirect("documents:list", org_slug=org.slug)
+
+    doc = form.save(commit=False)
+    doc.organization = org
+    doc.uploaded_by = request.user
+    doc.save()
+    messages.success(request, f"Document '{doc.title}' successfully uploaded to the repository!")
     return redirect("documents:list", org_slug=org.slug)
 
 
-@login_required(login_url='login:login')
+@login_required
+@require_POST
 def document_delete_view(request, doc_id):
-    """Deletes a document with strict ownership/President permissions."""
+    """Deletes a document: the President, or the Officer who uploaded it."""
     doc = get_object_or_404(Document, id=doc_id)
     org = doc.organization
-
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active'
-    ).first()
-
-    # Can delete if user is President, or if user is an Officer who uploaded this specific file
-    can_delete = membership and (
-        membership.role == 'President' or 
-        (membership.role == 'Officer' and doc.uploaded_by == request.user)
+    membership = get_membership(request.user, org)
+    can_delete = is_president(membership) or (
+        membership is not None and membership.role == "Officer" and doc.uploaded_by_id == request.user.id
     )
-
     if not can_delete:
         messages.error(request, "You do not have permission to delete this document.")
         return redirect("documents:list", org_slug=org.slug)
 
-    doc_title = doc.title
-    doc.delete()
-    messages.success(request, f"Document '{doc_title}' was successfully removed.")
+    title = doc.title
+    try:
+        stored = doc.file.name
+        doc.delete()
+    except ProtectedError:
+        messages.error(request, f"'{title}' is attached to an accreditation submission and cannot be deleted.")
+        return redirect("documents:list", org_slug=org.slug)
+    if stored:
+        doc.file.storage.delete(stored)
+    messages.success(request, f"Document '{title}' was successfully removed.")
     return redirect("documents:list", org_slug=org.slug)

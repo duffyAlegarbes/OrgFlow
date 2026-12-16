@@ -116,7 +116,7 @@
                         </span>
 
                         <!-- Edit/Delete Actions for Author or Org President -->
-                        {% if post.author == user or post.organization.id in president_org_ids %}
+                        {% if post.organization.id in president_org_ids or post.author == user and post.organization.id in officer_org_ids %}
                             <div class="dropdown">
                                 <button class="btn btn-light btn-sm border rounded-circle" type="button" data-bs-toggle="dropdown">
                                     <i class="bi bi-three-dots-vertical"></i>
@@ -128,9 +128,9 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item text-danger" href="{% url 'posts:delete' post_id=post.id %}" onclick="return confirm('Delete this post permanently?');">
-                                            <i class="bi bi-trash-fill me-2"></i>Delete Post
-                                        </a>
+                                        <form action="{% url 'posts:delete' post_id=post.id %}" method="post" class="m-0" onsubmit="return confirm('Delete this post permanently?');">{% csrf_token %}
+                                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash-fill me-2"></i>Delete Post</button>
+                                        </form>
                                     </li>
                                 </ul>
                             </div>

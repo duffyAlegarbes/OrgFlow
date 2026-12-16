@@ -32,10 +32,15 @@ class AccreditationSubmission(models.Model):
 
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='accreditation_submissions')
     cycle = models.ForeignKey(AccreditationCycle, on_delete=models.CASCADE, related_name='submissions')
-    submitted_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='accreditation_submissions')
+    submitted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='accreditation_submissions')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Draft')
     reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_submissions')
     remarks = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['organization', 'cycle'], name='unique_submission_per_org_cycle'),
+        ]
 
     def __str__(self):
         return f"{self.organization.name} - {self.cycle.academic_year} ({self.status})"
@@ -43,7 +48,22 @@ class AccreditationSubmission(models.Model):
 class SubmittedDocument(models.Model):
     submission = models.ForeignKey(AccreditationSubmission, on_delete=models.CASCADE, related_name='submitted_documents')
     requirement = models.ForeignKey(AccreditationRequirement, on_delete=models.CASCADE)
-    document = models.ForeignKey(Document, on_delete=models.CASCADE)
+    document = models.ForeignKey(Document, on_delete=models.PROTECT)
 
     def __str__(self):
         return f"{self.submission.organization.name} - {self.requirement.title}"
+
+class SubmissionEvent(models.Model):
+    """Immutable timeline of every status change on a submission."""
+    submission = models.ForeignKey(AccreditationSubmission, on_delete=models.CASCADE, related_name='events')
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='+')
+    from_status = models.CharField(max_length=20, blank=True)
+    to_status = models.CharField(max_length=20)
+    remarks = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"{self.submission} {self.from_status} -> {self.to_status}"

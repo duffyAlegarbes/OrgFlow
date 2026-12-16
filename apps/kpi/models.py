@@ -12,7 +12,7 @@ class StudentAgenda(models.Model):
 
 class KPITarget(models.Model):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='kpi_targets')
-    agenda = models.ForeignKey(StudentAgenda, on_delete=models.CASCADE, related_name='kpi_targets')
+    agenda = models.ForeignKey(StudentAgenda, on_delete=models.PROTECT, related_name='kpi_targets')
     metric_name = models.CharField(max_length=150, help_text="e.g. Attendees Reached, Workshops Hosted")
     target_value = models.DecimalField(max_digits=10, decimal_places=2)
     achieved_value = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)

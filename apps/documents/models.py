@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
 from apps.organizations.models import Organization
+from orgflow_config.validators import org_document_upload_to
 
 class Document(models.Model):
     CATEGORY_CHOICES = [
@@ -13,9 +14,9 @@ class Document(models.Model):
     ]
 
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='documents')
-    uploaded_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='uploaded_documents')
+    uploaded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='uploaded_documents')
     title = models.CharField(max_length=255)
-    file = models.FileField(upload_to='org_documents/')
+    file = models.FileField(upload_to=org_document_upload_to)
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='Other')
     is_public = models.BooleanField(default=False)
     uploaded_at = models.DateTimeField(auto_now_add=True)

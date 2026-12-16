@@ -1,32 +1,28 @@
-from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Sum
-from apps.organizations.models import Organization, OrganizationMembership
+from django.views.decorators.http import require_POST
+from apps.organizations.models import Organization
+from apps.organizations.permissions import get_membership, is_president, org_access
 from apps.projects.models import Project
+from .forms import TransactionForm
 from .models import FinancialTransaction
 
-@login_required(login_url='login:login')
+@login_required
 def finance_ledger_view(request, org_slug):
     """Displays the organization's financial summary (Income, Expenses, Balance) and ledger."""
     org = get_object_or_404(Organization, slug=org_slug)
 
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active'
-    ).first()
-
-    if not membership:
-        messages.error(request, "Only active organization members can view financial records.")
+    access = org_access(request.user, org)
+    if not (access["is_member"] or access["is_sso"]):
+        messages.error(request, "Only active organization members and the SSO can view financial records.")
         return redirect("organizations:detail", slug=org.slug)
+    membership = access["membership"]
+    is_officer = access["is_officer"]
 
-    is_officer = membership.role in ['President', 'Officer']
-
-    # Base queryset for aggregations (whole organization)
+    # Base queryset for aggregations (whole organization) - single query
     all_tx = FinancialTransaction.objects.filter(organization=org)
-    total_income = all_tx.filter(transaction_type='Income').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-    total_expenses = all_tx.filter(transaction_type='Expense').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-    remaining_balance = total_income - total_expenses
+    total_income, total_expenses, remaining_balance = all_tx.totals()
 
     # Filtered queryset for table display
     transactions = all_tx.select_related('project', 'recorded_by', 'recorded_by__profile')
@@ -56,80 +52,49 @@ def finance_ledger_view(request, org_slug):
     })
 
 
-@login_required(login_url='login:login')
+@login_required
 def transaction_add_view(request, org_slug):
     """Allows officers to record an Income or Expense entry."""
     org = get_object_or_404(Organization, slug=org_slug)
 
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active', role__in=['President', 'Officer']
-    ).first()
-
-    if not membership:
+    if not org_access(request.user, org)["is_officer"]:
         messages.error(request, "Only organization officers can record financial transactions.")
         return redirect("finance:ledger", org_slug=org.slug)
 
     if request.method == "POST":
-        title = request.POST.get("title", "").strip()
-        transaction_type = request.POST.get("transaction_type", "Expense")
-        category = request.POST.get("category", "Other")
-        raw_amount = request.POST.get("amount", "0")
-        transaction_date = request.POST.get("transaction_date")
-        project_id = request.POST.get("project_id")
-        notes = request.POST.get("notes", "").strip()
-
-        try:
-            amount = Decimal(raw_amount)
-        except (InvalidOperation, TypeError):
-            amount = Decimal('0')
-
-        if not title or not transaction_date or amount <= 0:
-            messages.error(request, "Title, Date, and an Amount greater than 0 are required.")
+        form = TransactionForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, form.first_error())
             return redirect("finance:ledger", org_slug=org.slug)
-
-        project = None
-        if project_id:
-            project = Project.objects.filter(id=project_id, organization=org).first()
-
-        FinancialTransaction.objects.create(
-            organization=org,
-            project=project,
-            transaction_type=transaction_type,
-            category=category,
-            title=title,
-            amount=amount,
-            transaction_date=transaction_date,
-            notes=notes,
-            recorded_by=request.user,
-        )
-
-        messages.success(request, f"{transaction_type} '{title}' (₱{amount:,.2f}) recorded!")
+        tx = form.save(commit=False)
+        tx.organization = org
+        tx.recorded_by = request.user
+        project_id = form.cleaned_data.get("project_id")
+        tx.project = Project.objects.filter(id=project_id, organization=org).first() if project_id else None
+        tx.save()
+        messages.success(request, f"{tx.transaction_type} '{tx.title}' (₱{tx.amount:,.2f}) recorded!")
 
     return redirect("finance:ledger", org_slug=org.slug)
 
 
-@login_required(login_url='login:login')
+@login_required
+@require_POST
 def transaction_delete_view(request, tx_id):
     """Allows President or the recording officer to delete a financial record."""
     tx = get_object_or_404(FinancialTransaction, id=tx_id)
     org = tx.organization
 
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active'
-    ).first()
-
-    can_delete = membership and (
-        membership.role == 'President' or
-        (membership.role == 'Officer' and tx.recorded_by == request.user)
+    membership = get_membership(request.user, org)
+    can_delete = is_president(membership) or (
+        membership is not None and membership.role == 'Officer' and tx.recorded_by_id == request.user.id
     )
 
     if not can_delete:
         messages.error(request, "You do not have permission to delete this record.")
         return redirect("finance:ledger", org_slug=org.slug)
 
-    if request.method == "POST":
-        tx_title = tx.title
-        tx.delete()
-        messages.info(request, f"Removed transaction '{tx_title}'.")
+    tx_title = tx.title
+    tx.delete()
+    messages.info(request, f"Removed transaction '{tx_title}'.")
 
     return redirect("finance:ledger", org_slug=org.slug)

@@ -1,7 +1,10 @@
 import io
 from datetime import date, timedelta
 from decimal import Decimal
-from django.core.management.base import BaseCommand
+import os
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.core.files.base import ContentFile
 from django.contrib.auth.models import User
 from PIL import Image, ImageDraw, ImageFont
@@ -71,8 +74,18 @@ def generate_org_logo(acronym, bg_hex, accent_hex="#F2C21A"):
 class Command(BaseCommand):
     help = "Seeds all 9 CIT-U student organizations, mock officers, logos, projects, finance, KPIs, accreditation, and posts."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--force", action="store_true", help="Allow seeding when DEBUG is False (never on production).")
+        parser.add_argument("--password", default=os.environ.get("SEED_PASSWORD", ""),
+                            help="Password for all demo accounts (or set SEED_PASSWORD).")
+
     def handle(self, *args, **options):
-        self.stdout.write(self.style.WARNING("Starting OrgFlow database seeding on Supabase..."))
+        if not settings.DEBUG and not options["force"]:
+            raise CommandError("Refusing to seed demo data with DEBUG=False. Use --force only on a non-production database.")
+        seed_password = options["password"] or ("OrgFlowPass2026!" if settings.DEBUG else "")
+        if not seed_password:
+            raise CommandError("Provide --password or SEED_PASSWORD when seeding outside DEBUG.")
+        self.stdout.write(self.style.WARNING("Starting OrgFlow demo data seeding..."))
 
         today = date.today()
 
@@ -310,7 +323,7 @@ class Command(BaseCommand):
             defaults={"email": "applicant@cit.edu", "is_active": True},
         )
         if created:
-            applicant_user.set_password("OrgFlowPass2026!")
+            applicant_user.set_password(seed_password)
             applicant_user.save()
         if hasattr(applicant_user, "profile"):
             applicant_user.profile.full_name = "Lucas Evangelista"
@@ -330,7 +343,7 @@ class Command(BaseCommand):
                     defaults={"email": f"{uname}@cit.edu", "is_active": True},
                 )
                 if u_created:
-                    user.set_password("OrgFlowPass2026!")
+                    user.set_password(seed_password)
                     user.save()
                 if hasattr(user, "profile"):
                     user.profile.full_name = fname
@@ -546,4 +559,12 @@ class Command(BaseCommand):
                 )
 
         self.stdout.write(self.style.SUCCESS("\nSuccessfully seeded all 9 CIT-U organizations and every feature!"))
-        self.stdout.write(self.style.SUCCESS("Mock Login Password for all seeded accounts: OrgFlowPass2026!"))
+        # SSO staff demo account
+        from django.contrib.auth.models import Group
+        from apps.organizations.permissions import SSO_GROUP
+        sso_user, sso_created = User.objects.get_or_create(username="sso_admin", defaults={"email": "sso@cit.edu"})
+        if sso_created:
+            sso_user.set_password(seed_password)
+            sso_user.save()
+        sso_user.groups.add(Group.objects.get_or_create(name=SSO_GROUP)[0])
+        self.stdout.write(self.style.SUCCESS("Demo accounts use the password given via --password / SEED_PASSWORD (default in DEBUG: OrgFlowPass2026!). SSO demo user: sso_admin"))

@@ -1,280 +1,234 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from apps.organizations.models import Organization, OrganizationMembership
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
 from apps.documents.models import Document
-from apps.notifications.models import Notification
-from .models import (
-    AccreditationCycle,
-    AccreditationRequirement,
-    AccreditationSubmission,
-    SubmittedDocument
-)
+from apps.organizations.models import Organization
+from apps.organizations.permissions import org_access, sso_required
 
-@login_required(login_url='login:login')
+from . import services
+from .forms import AttachDocumentForm, CycleForm, RequirementForm
+from .models import AccreditationCycle, AccreditationRequirement, AccreditationSubmission
+
+
+def _active_cycle():
+    return AccreditationCycle.objects.filter(is_active=True).first()
+
+
+@login_required
 def org_accreditation_view(request, org_slug):
-    """Officer interface: View requirements, attach documents, and submit application."""
+    """Members and SSO can view; only officers act. Viewing never creates data."""
     org = get_object_or_404(Organization, slug=org_slug)
+    access = org_access(request.user, org)
+    if not (access["is_member"] or access["is_sso"]):
+        messages.error(request, "Accreditation records are visible to the organization's members and the SSO only.")
+        return redirect("organizations:detail", slug=org.slug)
 
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active'
-    ).first()
-
-    is_officer = membership and membership.role in ['President', 'Officer']
-
-    # Get the currently active accreditation cycle
-    active_cycle = AccreditationCycle.objects.filter(is_active=True).first()
-
+    active_cycle = _active_cycle()
     submission = None
     requirements_data = []
     missing_mandatory = 0
+    events = []
 
     if active_cycle:
-        # Get or create submission for this org and cycle
-        submission, _ = AccreditationSubmission.objects.get_or_create(
-            organization=org,
-            cycle=active_cycle,
-            defaults={'submitted_by': request.user, 'status': 'Draft'}
-        )
-
-        requirements = active_cycle.requirements.all()
-        submitted_docs_map = {
-            sd.requirement_id: sd.document
-            for sd in submission.submitted_documents.select_related('document')
-        }
-
-        for req in requirements:
-            attached_doc = submitted_docs_map.get(req.id)
-            if req.is_mandatory and not attached_doc:
+        submission = AccreditationSubmission.objects.filter(organization=org, cycle=active_cycle).first()
+        if submission is None:
+            # Unsaved placeholder for display only.
+            submission = AccreditationSubmission(organization=org, cycle=active_cycle, status=services.DRAFT)
+        attached = {}
+        if submission.pk:
+            attached = {sd.requirement_id: sd.document for sd in submission.submitted_documents.select_related("document")}
+            events = submission.events.select_related("actor")[:20]
+        for req in active_cycle.requirements.all():
+            doc = attached.get(req.id)
+            if req.is_mandatory and not doc:
                 missing_mandatory += 1
-            requirements_data.append({
-                'requirement': req,
-                'attached_doc': attached_doc,
-            })
+            requirements_data.append({"requirement": req, "attached_doc": doc})
 
-    # Available documents from org repository for attachment
-    available_documents = Document.objects.filter(organization=org)
+    can_edit = bool(access["is_officer"] and submission and submission.status in services.EDITABLE_STATUSES)
+    available_documents = Document.objects.filter(organization=org) if can_edit else Document.objects.none()
 
     return render(request, "accreditation/org_status.html", {
         "org": org,
-        "is_officer": is_officer,
+        **access,
         "active_cycle": active_cycle,
         "submission": submission,
         "requirements_data": requirements_data,
         "missing_mandatory": missing_mandatory,
         "available_documents": available_documents,
+        "can_edit": can_edit,
+        "events": events,
     })
 
 
-@login_required(login_url='login:login')
+@login_required
+@require_POST
 def attach_document_view(request, org_slug):
-    """Attaches a repository document to a specific accreditation requirement."""
     org = get_object_or_404(Organization, slug=org_slug)
-
-    # Permission check: Officers only
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active', role__in=['President', 'Officer']
-    ).first()
-
-    if not membership:
+    if not org_access(request.user, org)["is_officer"]:
         messages.error(request, "Only officers can attach accreditation documents.")
         return redirect("accreditation:org_status", org_slug=org.slug)
 
-    if request.method == "POST":
-        requirement_id = request.POST.get("requirement_id")
-        document_id = request.POST.get("document_id")
+    active_cycle = _active_cycle()
+    if not active_cycle:
+        messages.error(request, "There is no active accreditation cycle.")
+        return redirect("accreditation:org_status", org_slug=org.slug)
 
-        active_cycle = AccreditationCycle.objects.filter(is_active=True).first()
-        submission = get_object_or_404(AccreditationSubmission, organization=org, cycle=active_cycle)
-        requirement = get_object_or_404(AccreditationRequirement, id=requirement_id, cycle=active_cycle)
-        document = get_object_or_404(Document, id=document_id, organization=org)
+    form = AttachDocumentForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, form.first_error())
+        return redirect("accreditation:org_status", org_slug=org.slug)
 
-        if submission.status in ['Submitted', 'Approved']:
-            messages.error(request, "Cannot modify documents while submission is under review or approved.")
-            return redirect("accreditation:org_status", org_slug=org.slug)
+    requirement = get_object_or_404(AccreditationRequirement, id=form.cleaned_data["requirement_id"], cycle=active_cycle)
+    document = get_object_or_404(Document, id=form.cleaned_data["document_id"], organization=org)
 
-        # Attach or update
-        submitted_doc, created = SubmittedDocument.objects.get_or_create(
-            submission=submission,
-            requirement=requirement,
-            defaults={'document': document}
-        )
-        if not created:
-            submitted_doc.document = document
-            submitted_doc.save()
+    submission, _ = AccreditationSubmission.objects.get_or_create(
+        organization=org, cycle=active_cycle, defaults={"submitted_by": request.user, "status": services.DRAFT}
+    )
+    if submission.status not in services.EDITABLE_STATUSES:
+        messages.error(request, "Documents can't be changed while the submission is under review or decided.")
+        return redirect("accreditation:org_status", org_slug=org.slug)
 
-        messages.success(request, f"Attached '{document.title}' to '{requirement.title}'.")
-
+    submission.submitted_documents.update_or_create(requirement=requirement, defaults={"document": document})
+    messages.success(request, f"Attached '{document.title}' to '{requirement.title}'.")
     return redirect("accreditation:org_status", org_slug=org.slug)
 
 
-@login_required(login_url='login:login')
+@login_required
+@require_POST
 def submit_accreditation_view(request, org_slug):
-    """Submits the accreditation package to the Student Success Office."""
     org = get_object_or_404(Organization, slug=org_slug)
-
-    membership = OrganizationMembership.objects.filter(
-        user=request.user, organization=org, status='Active', role__in=['President', 'Officer']
-    ).first()
-
-    if not membership:
+    if not org_access(request.user, org)["is_officer"]:
         messages.error(request, "Only officers can submit accreditation applications.")
         return redirect("accreditation:org_status", org_slug=org.slug)
 
-    active_cycle = get_object_or_404(AccreditationCycle, is_active=True)
-    submission = get_object_or_404(AccreditationSubmission, organization=org, cycle=active_cycle)
-
-    # Check that all mandatory requirements are fulfilled
-    mandatory_req_ids = active_cycle.requirements.filter(is_mandatory=True).values_list('id', flat=True)
-    attached_req_ids = submission.submitted_documents.values_list('requirement_id', flat=True)
-
-    unmet = set(mandatory_req_ids) - set(attached_req_ids)
-    if unmet:
-        messages.error(request, "You cannot submit until all mandatory requirements have attached documents.")
+    submission = AccreditationSubmission.objects.filter(organization=org, cycle=_active_cycle()).first()
+    if submission is None:
+        messages.error(request, "Attach the required documents before submitting.")
         return redirect("accreditation:org_status", org_slug=org.slug)
-
-    submission.status = 'Submitted'
-    submission.submitted_by = request.user
-    submission.save()
-
-    messages.success(request, "Accreditation application submitted successfully to the Student Success Office!")
+    try:
+        services.submit(submission, request.user)
+    except services.TransitionError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Accreditation application submitted to the Student Success Office!")
     return redirect("accreditation:org_status", org_slug=org.slug)
 
 
-@login_required(login_url='login:login')
+@sso_required
 def sso_dashboard_view(request):
-    """Student Success Office Desk: Lists all submissions across organizations."""
-    if not request.user.is_staff:
-        messages.error(request, "Access restricted to Student Success Office staff.")
-        return redirect("home:home")
+    """SSO desk: every active organization for the cycle, including those not started."""
+    active_cycle = _active_cycle()
+    cycles = AccreditationCycle.objects.order_by("-start_date", "-id")
+    cycle_id = request.GET.get("cycle", "").strip()
+    cycle = cycles.filter(id=cycle_id).first() if cycle_id.isdigit() else active_cycle
 
-    active_cycle = AccreditationCycle.objects.filter(is_active=True).first()
-    submissions = AccreditationSubmission.objects.all().select_related('organization', 'cycle', 'submitted_by')
+    status_filter = request.GET.get("status", "").strip()
+    search = request.GET.get("search", "").strip()
 
-    status_filter = request.GET.get('status', '').strip()
-    if status_filter:
-        submissions = submissions.filter(status=status_filter)
+    rows = []
+    counts = {}
+    if cycle:
+        subs = {
+            s.organization_id: s
+            for s in AccreditationSubmission.objects.filter(cycle=cycle).select_related("organization", "cycle", "submitted_by")
+        }
+        orgs = Organization.objects.filter(status__in=["Active", "Pending"]).order_by("name")
+        if search:
+            orgs = orgs.filter(name__icontains=search) | orgs.filter(acronym__icontains=search)
+        for org in orgs:
+            sub = subs.get(org.id)
+            status = sub.status if sub else "Not Started"
+            counts[status] = counts.get(status, 0) + 1
+            if status_filter and status != status_filter:
+                continue
+            rows.append({"org": org, "submission": sub, "status": status})
 
+    statuses = [("Not Started", "Not Started")] + list(AccreditationSubmission.STATUS_CHOICES)
     return render(request, "accreditation/sso_dashboard.html", {
         "active_cycle": active_cycle,
-        "submissions": submissions.order_by('-cycle__academic_year', 'organization__name'),
+        "cycle": cycle,
+        "cycles": cycles,
+        "rows": rows,
+        "counts": counts,
         "status_filter": status_filter,
-        "statuses": AccreditationSubmission.STATUS_CHOICES,
+        "search": search,
+        "statuses": statuses,
     })
 
 
-@login_required(login_url='login:login')
+@sso_required
 def sso_review_view(request, submission_id):
-    """Student Success Office: Review submitted paperwork and grant approval / request revisions."""
-    if not request.user.is_staff:
-        messages.error(request, "Access restricted to Student Success Office staff.")
-        return redirect("home:home")
-
-    submission = get_object_or_404(AccreditationSubmission, id=submission_id)
-    submitted_docs = submission.submitted_documents.select_related('requirement', 'document')
-
+    submission = get_object_or_404(
+        AccreditationSubmission.objects.select_related("organization", "cycle", "submitted_by"), id=submission_id
+    )
     if request.method == "POST":
-        action = request.POST.get("action")
-        remarks = request.POST.get("remarks", "").strip()
-
-        if action == "approve":
-            submission.status = 'Approved'
-            submission.organization.status = 'Active'
-            submission.organization.save()
-            messages.success(request, f"Accreditation granted for {submission.organization.name}!")
-        elif action == "revision":
-            submission.status = 'Requires Revision'
-            messages.info(request, f"Revision requested for {submission.organization.name}.")
-        elif action == "reject":
-            submission.status = 'Rejected'
-            messages.warning(request, f"Accreditation application rejected for {submission.organization.name}.")
-
-        submission.remarks = remarks
-        submission.reviewed_by = request.user
-        submission.save()
-
-        if submission.submitted_by:
-            Notification.objects.create(
-                recipient=submission.submitted_by,
-                notification_type='Accreditation',
-                message=f"SSO Update for {submission.organization.name} ({submission.cycle.academic_year}): Your accreditation status is now '{submission.status}'."
-            )
-
+        action = request.POST.get("action", "")
+        remarks = request.POST.get("remarks", "")
+        try:
+            services.decide(submission, request.user, action, remarks)
+        except services.TransitionError as exc:
+            messages.error(request, str(exc))
+            return redirect("accreditation:sso_review", submission_id=submission.id)
+        messages.success(request, f"{submission.organization.name}: status set to '{submission.status}'.")
         return redirect("accreditation:sso_dashboard")
 
     return render(request, "accreditation/sso_review.html", {
         "submission": submission,
-        "submitted_docs": submitted_docs,
+        "submitted_docs": submission.submitted_documents.select_related("requirement", "document"),
+        "events": submission.events.select_related("actor"),
+        "can_decide": submission.status in services.REVIEWABLE_STATUSES,
+        "missing": services.missing_mandatory_requirements(submission),
     })
 
-@login_required(login_url='login:login')
-def sso_cycles_view(request):
-    """SSO Staff: Create/activate accreditation cycles and manage requirements without /admin/."""
-    if not request.user.is_staff:
-        messages.error(request, "Access restricted to Student Success Office staff.")
-        return redirect("home:home")
 
+@sso_required
+def sso_cycles_view(request):
+    """SSO: create/activate cycles and manage requirements."""
     if request.method == "POST":
         action = request.POST.get("action")
 
         if action == "create_cycle":
-            title = request.POST.get("title", "").strip()
-            academic_year = request.POST.get("academic_year", "").strip()
-            start_date = request.POST.get("start_date")
-            is_active = request.POST.get("is_active") == "on"
-
-            if not title or not academic_year or not start_date:
-                messages.error(request, "Title, Academic Year, and Start Date are required.")
+            form = CycleForm(request.POST)
+            if not form.is_valid():
+                messages.error(request, form.first_error())
                 return redirect("accreditation:sso_cycles")
-
-            if is_active:
-                # Ensure only one cycle is active at a time
+            cycle = form.save(commit=False)
+            if cycle.is_active:
                 AccreditationCycle.objects.update(is_active=False)
-
-            cycle = AccreditationCycle.objects.create(
-                title=title,
-                academic_year=academic_year,
-                start_date=start_date,
-                is_active=is_active,
-            )
+            cycle.save()
             messages.success(request, f"Accreditation Cycle '{cycle.title}' created!")
 
         elif action == "activate_cycle":
-            cycle_id = request.POST.get("cycle_id")
-            cycle = get_object_or_404(AccreditationCycle, id=cycle_id)
+            cycle = get_object_or_404(AccreditationCycle, id=request.POST.get("cycle_id"))
             AccreditationCycle.objects.update(is_active=False)
             cycle.is_active = True
-            cycle.save()
+            cycle.save(update_fields=["is_active"])
             messages.success(request, f"'{cycle.title} ({cycle.academic_year})' is now the active accreditation cycle.")
 
         elif action == "add_requirement":
-            cycle_id = request.POST.get("cycle_id")
-            req_title = request.POST.get("req_title", "").strip()
-            is_mandatory = request.POST.get("is_mandatory") == "on"
-
-            cycle = get_object_or_404(AccreditationCycle, id=cycle_id)
-            if not req_title:
-                messages.error(request, "Requirement title cannot be empty.")
+            cycle = get_object_or_404(AccreditationCycle, id=request.POST.get("cycle_id"))
+            form = RequirementForm(request.POST)
+            if not form.is_valid():
+                messages.error(request, form.first_error())
                 return redirect("accreditation:sso_cycles")
-
             AccreditationRequirement.objects.create(
-                cycle=cycle,
-                title=req_title,
-                is_mandatory=is_mandatory,
+                cycle=cycle, title=form.cleaned_data["req_title"], is_mandatory=form.cleaned_data["is_mandatory"]
             )
-            messages.success(request, f"Added requirement '{req_title}' to {cycle.academic_year}.")
+            messages.success(request, f"Added requirement '{form.cleaned_data['req_title']}' to {cycle.academic_year}.")
 
         elif action == "delete_requirement":
-            req_id = request.POST.get("requirement_id")
-            req = get_object_or_404(AccreditationRequirement, id=req_id)
-            req_title = req.title
-            req.delete()
-            messages.info(request, f"Removed requirement '{req_title}'.")
+            req = get_object_or_404(AccreditationRequirement, id=request.POST.get("requirement_id"))
+            if req.submitteddocument_set.exists():
+                messages.error(request, f"'{req.title}' already has submitted documents and can't be deleted.")
+            else:
+                req.delete()
+                messages.info(request, f"Removed requirement '{req.title}'.")
+        else:
+            messages.error(request, "Unknown action.")
 
         return redirect("accreditation:sso_cycles")
 
-    cycles = AccreditationCycle.objects.prefetch_related('requirements').order_by('-start_date', '-id')
-
-    return render(request, "accreditation/sso_cycles.html", {
-        "cycles": cycles,
-    })
+    cycles = AccreditationCycle.objects.prefetch_related("requirements").order_by("-start_date", "-id")
+    return render(request, "accreditation/sso_cycles.html", {"cycles": cycles})

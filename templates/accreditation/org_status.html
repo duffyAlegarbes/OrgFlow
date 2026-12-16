@@ -71,7 +71,7 @@
             </div>
 
             <!-- Submit Button (For Officers) -->
-            {% if is_officer and submission.status in 'Draft Requires Revision' %}
+            {% if can_edit %}
                 <div>
                     <form action="{% url 'accreditation:submit' org_slug=org.slug %}" method="post" onsubmit="return confirm('Ready to submit your accreditation package to the Student Success Office?');">
                         {% csrf_token %}
@@ -129,7 +129,7 @@
                                 </td>
                                 <td>
                                     {% if item.attached_doc %}
-                                        <a href="{{ item.attached_doc.file.url }}" class="fw-semibold text-decoration-none" style="color: #801D1D;" target="_blank">
+                                        <a href="{% url 'documents:download' doc_id=item.attached_doc.id %}?inline=1" rel="noopener" class="fw-semibold text-decoration-none" style="color: #801D1D;" target="_blank">
                                             <i class="bi bi-file-earmark-check-fill text-success me-1"></i>{{ item.attached_doc.title }}
                                         </a>
                                     {% else %}
@@ -137,7 +137,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-end pe-4">
-                                    {% if is_officer and submission.status in 'Draft Requires Revision' %}
+                                    {% if can_edit %}
                                         <button type="button" class="btn btn-org-outline btn-sm" data-bs-toggle="modal" data-bs-target="#attachModal{{ item.requirement.id }}">
                                             <i class="bi bi-paperclip"></i><span>{% if item.attached_doc %}Replace{% else %}Attach File{% endif %}</span>
                                         </button>
@@ -191,4 +191,5 @@
 {% endif %}
 
 <script src="{% static 'js/accreditation/accreditation.js' %}"></script>
+<div class="card card-orgflow p-4 mt-4">{% include "accreditation/_timeline.html" %}</div>
 {% endblock %}

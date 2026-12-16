@@ -1,0 +1,21 @@
+from django import forms
+
+from orgflow_config.forms import BaseForm, BaseModelForm
+
+from .models import AccreditationCycle
+
+
+class AttachDocumentForm(BaseForm):
+    requirement_id = forms.IntegerField(min_value=1)
+    document_id = forms.IntegerField(min_value=1)
+
+
+class CycleForm(BaseModelForm):
+    class Meta:
+        model = AccreditationCycle
+        fields = ["title", "academic_year", "start_date", "is_active"]
+
+
+class RequirementForm(BaseForm):
+    req_title = forms.CharField(label="Requirement title", max_length=150)
+    is_mandatory = forms.BooleanField(required=False)

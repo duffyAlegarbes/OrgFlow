@@ -48,61 +48,72 @@
     {% endfor %}
 {% endif %}
 
-<!-- Status Filter Pills -->
+<!-- Filters -->
 <div class="card card-orgflow p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-12 col-md-4">
+            <label for="deskCycle" class="form-label small fw-bold mb-1">Cycle</label>
+            <select id="deskCycle" name="cycle" class="form-select cit-input" onchange="this.form.submit()">
+                {% for c in cycles %}<option value="{{ c.id }}" {% if cycle and c.id == cycle.id %}selected{% endif %}>{{ c.title }} ({{ c.academic_year }}){% if c.is_active %} — active{% endif %}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-5">
+            <label for="deskSearch" class="form-label small fw-bold mb-1">Search organization</label>
+            <input id="deskSearch" type="search" name="search" value="{{ search }}" class="form-control cit-input" placeholder="Name or acronym">
+        </div>
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <div class="col-12 col-md-3"><button class="btn btn-org-primary w-100" type="submit"><i class="bi bi-search"></i> Apply</button></div>
+    </form>
     <div class="d-flex gap-2 flex-wrap align-items-center">
-        <span class="text-muted small fw-bold me-1"><i class="bi bi-funnel-fill me-1"></i>Filter Status:</span>
-        <a href="{% url 'accreditation:sso_dashboard' %}" class="btn btn-sm {% if not status_filter %}btn-org-primary{% else %}btn-light border rounded-pill{% endif %}">
-            All
-        </a>
+        <span class="text-muted small fw-bold me-1"><i class="bi bi-funnel-fill me-1"></i>Status:</span>
+        <a href="?cycle={{ cycle.id }}&search={{ search|urlencode }}" class="btn btn-sm {% if not status_filter %}btn-org-primary{% else %}btn-light border rounded-pill{% endif %}">All</a>
         {% for key, label in statuses %}
-            <a href="?status={{ key }}" class="btn btn-sm {% if status_filter == key %}btn-org-primary{% else %}btn-light border rounded-pill{% endif %}">
-                {{ label }}
+            <a href="?cycle={{ cycle.id }}&search={{ search|urlencode }}&status={{ key|urlencode }}" class="btn btn-sm {% if status_filter == key %}btn-org-primary{% else %}btn-light border rounded-pill{% endif %}">
+                {{ label }} <span class="badge text-bg-light border ms-1">{% for k, v in counts.items %}{% if k == key %}{{ v }}{% endif %}{% endfor %}</span>
             </a>
         {% endfor %}
     </div>
 </div>
 
-<!-- Submissions Table -->
+<!-- Organizations Queue -->
 <div class="card card-orgflow overflow-hidden">
     <div class="card-header card-header-org py-3 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 fs-6"><i class="bi bi-inbox-fill me-2 text-warning"></i>Organization Applications</h5>
+        <h5 class="mb-0 fs-6"><i class="bi bi-inbox-fill me-2 text-warning"></i>Organizations — {% if cycle %}{{ cycle.title }} ({{ cycle.academic_year }}){% else %}no cycle{% endif %}</h5>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 table-stack">
                 <thead class="table-light small">
                     <tr>
                         <th class="ps-4">Student Organization</th>
-                        <th>Cycle</th>
                         <th>Submitted By</th>
                         <th>Status</th>
                         <th class="text-end pe-4">Evaluate</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for sub in submissions %}
+                    {% for row in rows %}
                         <tr>
-                            <td class="ps-4 fw-bold text-dark">
-                                {{ sub.organization.name }}
-                                {% if sub.organization.acronym %}<span class="text-muted small">({{ sub.organization.acronym }})</span>{% endif %}
+                            <td class="ps-4 fw-bold text-dark" data-label="Organization">
+                                {{ row.org.name }}
+                                {% if row.org.acronym %}<span class="text-muted small">({{ row.org.acronym }})</span>{% endif %}
+                                {% if row.org.status == 'Pending' %}<span class="badge text-bg-warning ms-1">Org pending approval</span>{% endif %}
                             </td>
-                            <td class="small">{{ sub.cycle.academic_year }}</td>
-                            <td class="small text-muted font-monospace">@{{ sub.submitted_by.username }}</td>
-                            <td>
-                                <span class="badge rounded-pill px-3 py-1 {% if sub.status == 'Approved' %}bg-success{% elif sub.status == 'Requires Revision' %}cit-pill-gold{% elif sub.status == 'Submitted' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
-                                    {{ sub.get_status_display }}
-                                </span>
+                            <td class="small text-muted font-monospace" data-label="Submitted by">{% if row.submission.submitted_by %}@{{ row.submission.submitted_by.username }}{% else %}—{% endif %}</td>
+                            <td data-label="Status">
+                                <span class="badge rounded-pill px-3 py-1 {% if row.status == 'Approved' %}bg-success{% elif row.status == 'Requires Revision' %}cit-pill-gold{% elif row.status == 'Submitted' or row.status == 'Under Review' %}bg-info text-dark{% elif row.status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">{{ row.status }}</span>
                             </td>
-                            <td class="text-end pe-4">
-                                <a href="{% url 'accreditation:sso_review' submission_id=sub.id %}" class="btn btn-org-outline btn-sm">
+                            <td class="text-end pe-4" data-label="Action">
+                                {% if row.submission %}
+                                <a href="{% url 'accreditation:sso_review' submission_id=row.submission.id %}" class="btn btn-org-outline btn-sm">
                                     <i class="bi bi-search"></i><span>Review</span>
                                 </a>
+                                {% else %}<span class="text-muted small">Not started</span>{% endif %}
                             </td>
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-5 small">No submissions recorded yet.</td>
+                            <td colspan="4" class="text-center text-muted py-5 small">No organizations match these filters.</td>
                         </tr>
                     {% endfor %}
                 </tbody>

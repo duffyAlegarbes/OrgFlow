@@ -15,7 +15,8 @@
         <div>
             <span class="badge cit-pill-gold px-3 py-1 mb-2">{{ submission.cycle.academic_year }}</span>
             <h3 class="fw-bold mb-0" style="color: #2D1212;">{{ submission.organization.name }}</h3>
-            <small class="text-muted">Applicant: <span class="font-monospace">@{{ submission.submitted_by.username }}</span></small>
+            <small class="text-muted">Submitted by: <span class="font-monospace">{% if submission.submitted_by %}@{{ submission.submitted_by.username }}{% else %}—{% endif %}</span>
+                · Current status: <strong>{{ submission.status }}</strong></small>
         </div>
         <a href="{% url 'accreditation:sso_dashboard' %}" class="btn btn-light btn-sm rounded-pill border px-3 fw-semibold">
             <i class="bi bi-arrow-left me-1"></i>Back to Desk
@@ -31,7 +32,7 @@
                     <h6 class="mb-0 fw-bold text-dark">{{ sd.requirement.title }}</h6>
                     <small class="text-muted"><i class="bi bi-paperclip me-1"></i>File: {{ sd.document.title }}</small>
                 </div>
-                <a href="{{ sd.document.file.url }}" class="btn btn-org-outline btn-sm" target="_blank" download>
+                <a href="{% url 'documents:download' doc_id=sd.document.id %}?inline=1" class="btn btn-org-outline btn-sm" target="_blank" rel="noopener">
                     <i class="bi bi-download"></i><span>Inspect Document</span>
                 </a>
             </div>
@@ -40,28 +41,39 @@
         {% endfor %}
     </div>
 
+    {% if missing %}<div class="alert alert-warning small"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ missing|length }} mandatory requirement(s) have no document attached.</div>{% endif %}
+
     <!-- Evaluation Form -->
+    {% if can_decide %}
     <form method="post" class="card p-4 bg-light border rounded-4">
         {% csrf_token %}
         <h5 class="fw-bold mb-3" style="color: #2D1212;"><i class="bi bi-award-fill me-2" style="color: #C99A08;"></i>Student Success Office Decision</h5>
-        
         <div class="mb-3">
-            <label class="form-label small fw-bold text-dark">Institutional Feedback / Revision Notes</label>
-            <textarea name="remarks" class="form-control cit-input" rows="4" placeholder="Detail any missing attachments, corrections required, or congratulations on accreditation...">{{ submission.remarks }}</textarea>
+            <label for="reviewRemarks" class="form-label small fw-bold text-dark">Remarks <span class="text-muted fw-normal">(required for revision or rejection)</span></label>
+            <textarea id="reviewRemarks" name="remarks" class="form-control cit-input" rows="4" placeholder="Missing attachments, corrections required, or congratulations...">{{ submission.remarks }}</textarea>
         </div>
-
         <div class="d-flex justify-content-end gap-2 flex-wrap">
+            {% if submission.status == 'Submitted' %}
+            <button type="submit" name="action" value="start_review" class="btn btn-light border btn-sm rounded-pill px-3 fw-bold">
+                <i class="bi bi-hourglass-split me-1"></i>Mark Under Review
+            </button>
+            {% endif %}
             <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold bg-white" onclick="return confirm('Reject accreditation application?');">
                 <i class="bi bi-x-circle me-1"></i>Reject
             </button>
             <button type="submit" name="action" value="revision" class="btn btn-org-gold btn-sm">
                 <i class="bi bi-arrow-counterclockwise"></i><span>Request Revision</span>
             </button>
-            <button type="submit" name="action" value="approve" class="btn btn-success btn-sm rounded-pill px-4 fw-bold">
+            <button type="submit" name="action" value="approve" class="btn btn-success btn-sm rounded-pill px-4 fw-bold" {% if missing %}disabled{% endif %}>
                 <i class="bi bi-check-circle-fill me-1"></i>Approve &amp; Grant Accreditation
             </button>
         </div>
     </form>
+    {% else %}
+    <div class="alert alert-secondary small mb-0">This submission is <strong>{{ submission.status }}</strong>; decisions are only possible on submitted packages.</div>
+    {% endif %}
+
+    {% include "accreditation/_timeline.html" %}
 </div>
 
 <script src="{% static 'js/accreditation/accreditation.js' %}"></script>

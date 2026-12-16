@@ -16,13 +16,7 @@
             <form method="post" enctype="multipart/form-data" class="p-4 p-lg-5 bg-white">
                 {% csrf_token %}
 
-                {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert alert-danger py-2 small mb-3 rounded-3" role="alert">
-                            <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
+                
 
                 <div class="row g-3">
                     <!-- Organization Name -->
@@ -40,7 +34,7 @@
                     <!-- Category -->
                     <div class="col-md-6">
                         <label class="form-label fw-bold small text-dark">Classification / Category</label>
-                        <select name="category" class="form-select cit-input">
+                        <select name="category" class="form-select cit-input" aria-label="Category">
                             {% for key, label in categories %}
                                 <option value="{{ key }}">{{ label }}</option>
                             {% endfor %}

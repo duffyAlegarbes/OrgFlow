@@ -16,13 +16,7 @@
             <form method="post" class="p-4 p-lg-5 bg-white">
                 {% csrf_token %}
 
-                {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert alert-danger py-2 small mb-3 rounded-3">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
+                
 
                 <div class="row g-3">
                     <div class="col-md-8">
@@ -32,7 +26,7 @@
 
                     <div class="col-md-4">
                         <label class="form-label fw-bold small text-dark">Initial Status</label>
-                        <select name="status" class="form-select cit-input">
+                        <select name="status" class="form-select cit-input" aria-label="Status">
                             {% for key, label in statuses %}
                                 <option value="{{ key }}" {% if key == 'Planning' %}selected{% endif %}>{{ label }}</option>
                             {% endfor %}

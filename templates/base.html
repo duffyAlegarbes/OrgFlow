@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
 </head>
 <body class="{% if is_dark_mode %}cit-dark-mode{% endif %}">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <!-- Institutional White Navbar -->
     <nav class="navbar navbar-expand-xl navbar-orgflow py-2 sticky-top">
@@ -107,7 +108,8 @@
     </nav>
 
     <!-- Main Container -->
-    <main class="container my-4">
+    <main id="main-content" class="container my-4" tabindex="-1">
+        {% include "partials/_messages.html" %}
         {% block content %}{% endblock %}
     </main>
 
@@ -158,5 +160,6 @@
     </footer>
 
     <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/app.js' %}"></script>
 </body>
 </html>

@@ -19,8 +19,11 @@ def finance_ledger_view(request, org_slug):
 
     access = org_access(request.user, org)
     if not (access["is_member"] or access["is_sso"]):
-        messages.error(request, "Only active organization members and the SSO can view financial records.")
-        return redirect("organizations:detail", slug=org.slug)
+        # Transparency: any signed-in student sees totals, never line items.
+        income, expenses, balance = FinancialTransaction.objects.filter(organization=org).totals()
+        return render(request, "finance/summary.html", {
+            "org": org, "total_income": income, "total_expenses": expenses, "remaining_balance": balance,
+        })
     membership = access["membership"]
     is_officer = access["is_officer"]
 

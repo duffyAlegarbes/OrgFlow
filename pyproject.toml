@@ -1,0 +1,28 @@
+[project]
+name = "orgflow"
+version = "2.0.0"
+description = "Student organization management for CIT-U"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+extend-exclude = ["*/migrations/*", "scripts/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "DJ", "S", "UP"]
+ignore = [
+    "S101",   # assert in tests
+    "S311",   # random for non-crypto
+    "DJ001",  # null on CharField (legacy schema)
+    "B904",
+    "DJ012",  # member ordering (style only)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "E501"]
+"apps/*/management/commands/seed_*.py" = ["E501", "S106"]
+"config/settings/*" = ["F403", "F405"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]

@@ -55,3 +55,11 @@ def notify_sso(message, **kwargs):
 
     User = get_user_model()
     notify_many(User.objects.filter(groups__name=SSO_GROUP, is_active=True), message, **kwargs)
+
+
+def broadcast(users, message, notification_type="Announcement", link=""):
+    """In-app only fan-out for campus-wide messages (no email, single bulk insert)."""
+    Notification.objects.bulk_create(
+        [Notification(recipient=u, message=message, notification_type=notification_type, link=link) for u in users],
+        batch_size=500,
+    )

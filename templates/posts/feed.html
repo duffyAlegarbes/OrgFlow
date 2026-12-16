@@ -111,6 +111,13 @@
                     </div>
 
                     <div class="d-flex align-items-center gap-2">
+                        {% if post.is_pinned %}<span class="badge text-bg-warning"><i class="bi bi-pin-angle-fill"></i> Pinned</span>{% endif %}
+                        {% if post.organization.is_student_government %}<span class="badge text-bg-light border"><i class="bi bi-patch-check-fill text-warning"></i> SSG</span>{% endif %}
+                        {% if can_pin %}
+                        <form action="{% url 'posts:pin' post_id=post.id %}" method="post" class="m-0">{% csrf_token %}
+                            <button type="submit" class="btn btn-light btn-sm border rounded-circle" title="{% if post.is_pinned %}Unpin{% else %}Pin to top{% endif %}" aria-label="{% if post.is_pinned %}Unpin{% else %}Pin{% endif %} post {{ post.title }}"><i class="bi {% if post.is_pinned %}bi-pin-fill{% else %}bi-pin{% endif %}"></i></button>
+                        </form>
+                        {% endif %}
                         <span class="badge rounded-pill {% if post.post_type == 'Partnership' %}cit-pill-gold{% elif post.post_type == 'Announcement' %}cit-pill-maroon{% elif post.post_type == 'Event' %}bg-primary text-white{% else %}bg-secondary text-white{% endif %} px-3 py-1 fw-bold">
                             {{ post.get_post_type_display }}
                         </span>

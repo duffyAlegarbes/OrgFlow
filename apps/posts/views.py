@@ -4,8 +4,9 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.notifications.services import broadcast
 from apps.organizations.models import Organization, OrganizationMembership
-from apps.organizations.permissions import OFFICER_ROLES, get_membership, is_officer, is_president
+from apps.organizations.permissions import OFFICER_ROLES, get_membership, is_officer, is_president, is_sso
 
 from .forms import PostEditForm, PostForm
 from .models import PartnershipRequest, Post
@@ -17,12 +18,46 @@ def _can_manage_post(user, post):
     return is_president(membership) or (post.author_id == user.id and is_officer(membership))
 
 
+def _announce(post):
+    """Org announcements reach the org's members; verified SSG announcements reach everyone."""
+    from django.contrib.auth.models import User
+
+    org = post.organization
+    if org.is_student_government:
+        recipients = User.objects.filter(is_active=True).exclude(id=post.author_id)
+    else:
+        recipients = User.objects.filter(
+            memberships__organization=org, memberships__status="Active", is_active=True
+        ).exclude(id=post.author_id)
+    broadcast(recipients, f"{org.acronym or org.name} announcement: {post.title}", link=f"/posts/?org={org.slug}")
+
+
+def can_pin(user):
+    """SSO staff, or the President of the verified student government."""
+    return is_sso(user) or OrganizationMembership.objects.filter(
+        user=user, status="Active", role="President", organization__is_student_government=True
+    ).exists()
+
+
+@login_required
+@require_POST
+def post_pin_view(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+    if not can_pin(request.user):
+        messages.error(request, "Only the SSO or the student government can pin posts.")
+        return redirect("posts:feed")
+    post.is_pinned = not post.is_pinned
+    post.save(update_fields=["is_pinned"])
+    messages.success(request, f"Post {'pinned' if post.is_pinned else 'unpinned'}.")
+    return redirect("posts:feed")
+
+
 @login_required
 def post_feed_view(request):
     """Campus-wide feed displaying announcements, events, and partnership requests."""
     posts = Post.objects.select_related(
         "organization", "author", "author__profile", "partnership_details"
-    ).order_by("-created_at")
+    ).order_by("-is_pinned", "-created_at")
 
     post_type = request.GET.get("type", "").strip()
     org_slug = request.GET.get("org", "").strip()
@@ -52,6 +87,7 @@ def post_feed_view(request):
         "president_org_ids": president_org_ids,
         "officer_org_ids": officer_org_ids,
         "all_orgs": Organization.objects.filter(status="Active").only("name", "slug", "acronym"),
+        "can_pin": can_pin(request.user),
     })
 
 
@@ -83,6 +119,8 @@ def post_create_view(request):
             PartnershipRequest.objects.create(
                 post=post, target_category=(data.get("target_category") or "Any Organization").strip(), status="Open"
             )
+        if post.post_type == "Announcement":
+            _announce(post)
         messages.success(request, f"Post '{post.title}' published to the Campus Feed!")
         return redirect("posts:feed")
 

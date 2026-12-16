@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,480 +7,20 @@
     <title>{% block title %}OrgFlow – CIT-U Student Organizations{% endblock %}</title>
     
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
     <!-- Google Fonts (Plus Jakarta Sans & Montserrat) -->
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
 
-    <style>
-        :root {
-            /* Official CIT-U Inspired Brand Tokens */
-            --cit-maroon: #801D1D;
-            --cit-maroon-dark: #5E1212;
-            --cit-gold: #F2C21A;
-            --cit-gold-hover: #DAA90F;
-            --cit-bg: #F6F6F7;
-            --cit-surface: #FFFFFF;
-            --cit-tile: #F2F2F3;
-            --cit-ink: #1F1F1F;
-            --cit-muted: #5F6368;
-            --cit-border: #E5E7EB;
-
-            /* Backward-compatible aliases */
-            --soft-gold: #FFF9E6;
-            --harvest-gold: #F2C21A;
-            --crimson-maroon: #801D1D;
-            --deep-garnet: #2D1212;
-            --white: #FFFFFF;
-        }
-
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: var(--cit-bg);
-            color: var(--cit-ink);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        h1, h2, h3, h4, h5, .cit-heading {
-            font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
-            letter-spacing: -0.02em;
-        }
-
-        /* ================================================= */
-        /* GLOBAL CIT-U DARK MODE THEME                      */
-        /* ================================================= */
-        body.cit-dark-mode {
-            background-color: #121214 !important;
-            color: #E8E6E3 !important;
-        }
-
-        body.cit-dark-mode .navbar-orgflow,
-        body.cit-dark-mode .cit-footer {
-            background-color: #1B1A1E !important;
-            border-color: #F2C21A !important;
-            color: #E8E6E3 !important;
-        }
-
-        body.cit-dark-mode .navbar-orgflow .nav-link,
-        body.cit-dark-mode .cit-footer-link,
-        body.cit-dark-mode .brand-sub {
-            color: #D4D4D8 !important;
-        }
-
-        body.cit-dark-mode .navbar-orgflow .nav-link:hover,
-        body.cit-dark-mode .cit-footer-link:hover {
-            color: #F2C21A !important;
-            background-color: rgba(242, 194, 26, 0.1) !important;
-        }
-
-        body.cit-dark-mode .navbar-orgflow .nav-link.sso-link {
-            color: #D4D4D8 !important;
-            background-color: var(--cit-maroon) !important;
-            border: 1px solid var(--cit-gold);
-            font-weight: 700;
-            padding: 0.38rem 0.75rem !important;
-            border-radius: 999px;
-        }
-
-        body.cit-dark-mode .navbar-orgflow .nav-link.sso-link:hover {
-            color: var(--cit-maroon) !important;
-            background-color: #F2C21A !important;
-            /* background-color: #F2C21A !important; */
-        }
-
-        body.cit-dark-mode .brand-title,
-        body.cit-dark-mode .cit-footer-title {
-            color: #F2C21A !important;
-        }
-
-        body.cit-dark-mode .nav-user-pill,
-        body.cit-dark-mode .nav-bell-btn {
-            background-color: #27252B !important;
-            border-color: #3B3842 !important;
-            color: #F2C21A !important;
-        }
-
-        body.cit-dark-mode .card-orgflow,
-        body.cit-dark-mode .cit-stat-card,
-        body.cit-dark-mode .cit-org-card,
-        body.cit-dark-mode .cit-project-card,
-        body.cit-dark-mode .cit-post-card,
-        body.cit-dark-mode .cit-auth-wrapper,
-        body.cit-dark-mode .modal-content {
-            background-color: #1E1D22 !important;
-            border-color: #323038 !important;
-            color: #E8E6E3 !important;
-        }
-
-        body.cit-dark-mode .cit-hero-banner,
-        body.cit-dark-mode .cit-org-hero,
-        body.cit-dark-mode .cit-profile-hero,
-        body.cit-dark-mode .cit-auth-hero {
-            background: linear-gradient(135deg, #2B1212 0%, #3E1919 60%, #61440E 100%) !important;
-            border-color: #4D3816 !important;
-            color: #FFF9E6 !important;
-        }
-
-        body.cit-dark-mode .cit-hero-banner h1,
-        body.cit-dark-mode .cit-hero-banner h2,
-        body.cit-dark-mode .cit-hero-banner p,
-        body.cit-dark-mode .cit-org-hero h2,
-        body.cit-dark-mode .cit-org-hero p,
-        body.cit-dark-mode .cit-profile-hero h2,
-        body.cit-dark-mode .cit-profile-hero span,
-        body.cit-dark-mode [style*="color: #2D1212"],
-        body.cit-dark-mode [style*="color: #4A3728"] {
-            color: #FFF7DF !important;
-        }
-
-        body.cit-dark-mode .bg-white,
-        body.cit-dark-mode .bg-light,
-        body.cit-dark-mode .cit-detail-box,
-        body.cit-dark-mode .quick-action-tile,
-        body.cit-dark-mode .club-list-item,
-        body.cit-dark-mode .cit-workspace-pill,
-        body.cit-dark-mode .list-group-item {
-            background-color: #26252B !important;
-            border-color: #36343D !important;
-            color: #E8E6E3 !important;
-        }
-
-        body.cit-dark-mode .quick-action-tile:hover,
-        body.cit-dark-mode .club-list-item:hover,
-        body.cit-dark-mode .club-list-item.active-club,
-        body.cit-dark-mode .cit-workspace-pill:hover {
-            background-color: #332B1D !important;
-            border-color: #F2C21A !important;
-        }
-
-        body.cit-dark-mode .tile-title,
-        body.cit-dark-mode .club-name,
-        body.cit-dark-mode .section-title,
-        body.cit-dark-mode .text-dark,
-        body.cit-dark-mode h1, body.cit-dark-mode h2, body.cit-dark-mode h3,
-        body.cit-dark-mode h4, body.cit-dark-mode h5, body.cit-dark-mode h6 {
-            color: #F3F4F6 !important;
-        }
-
-        body.cit-dark-mode .cit-stat-gold h2,
-        body.cit-dark-mode .cit-stat-gold h3,
-        body.cit-dark-mode .cit-stat-gold h4,
-        body.cit-dark-mode .cit-stat-gold small,
-        body.cit-dark-mode .cit-stat-gold span,
-        body.cit-dark-mode .cit-stat-gold-card h2,
-        body.cit-dark-mode .cit-stat-gold-card h3,
-        body.cit-dark-mode .cit-stat-gold-card span,
-        body.cit-dark-mode .cit-stat-gold-card small {
-            color: #1F1F1F !important;
-        }
-
-        body.cit-dark-mode .text-muted,
-        body.cit-dark-mode .tile-subtitle {
-            color: #A1A1AA !important;
-        }
-
-        body.cit-dark-mode .table {
-            color: #E8E6E3 !important;
-            --bs-table-bg: #1E1D22;
-            --bs-table-hover-bg: #29272E;
-            --bs-table-hover-color: #FFFFFF;
-            border-color: #323038 !important;
-        }
-
-        body.cit-dark-mode .table-light th {
-            background-color: #27252C !important;
-            color: #F2C21A !important;
-            border-color: #323038 !important;
-        }
-
-        body.cit-dark-mode .form-control,
-        body.cit-dark-mode .form-select,
-        body.cit-dark-mode .cit-input,
-        body.cit-dark-mode .input-group-text {
-            background-color: #2A2830 !important;
-            border-color: #3F3C47 !important;
-            color: #F3F4F6 !important;
-        }
-
-        body.cit-dark-mode .dropdown-menu {
-            background-color: #26252B !important;
-            border-color: #3B3842 !important;
-        }
-
-        body.cit-dark-mode .dropdown-item {
-            color: #E8E6E3 !important;
-        }
-
-        body.cit-dark-mode .dropdown-item:hover {
-            background-color: #36333D !important;
-            color: #F2C21A !important;
-        }
-
-        /* ================================================= */
-        /* CLEAN SINGLE-LINE CIT.EDU STYLE NAVBAR            */
-        /* ================================================= */
-        .navbar-orgflow {
-            background-color: var(--cit-surface);
-            border-bottom: 3px solid var(--cit-gold);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-        }
-
-        .navbar-brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.55rem;
-            text-decoration: none;
-            flex-shrink: 0;
-            white-space: nowrap;
-        }
-
-        .brand-crest {
-            width: 36px;
-            height: 36px;
-            min-width: 36px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--cit-maroon), var(--cit-maroon-dark));
-            border: 2px solid var(--cit-gold);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--cit-gold);
-            font-size: 1.05rem;
-            box-shadow: 0 2px 6px rgba(128, 29, 29, 0.25);
-        }
-
-        .brand-text-wrap {
-            line-height: 1.05;
-        }
-
-        .brand-title {
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 800;
-            font-size: 1.15rem;
-            color: var(--cit-maroon);
-            display: block;
-        }
-
-        .brand-title span {
-            color: var(--cit-gold-hover);
-        }
-
-        .brand-sub {
-            font-size: 0.58rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--cit-muted);
-            display: block;
-        }
-
-        .navbar-orgflow .nav-link {
-            color: var(--cit-ink) !important;
-            font-weight: 600;
-            font-size: 0.85rem;
-            padding: 0.42rem 0.65rem !important;
-            border-radius: 8px;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            transition: all 0.2s ease;
-        }
-
-        .navbar-orgflow .nav-link:hover,
-        .navbar-orgflow .nav-link.active {
-            color: var(--cit-maroon) !important;
-            background-color: rgba(128, 29, 29, 0.06);
-        }
-
-        .navbar-orgflow .nav-link.sso-link {
-            color: var(--cit-maroon) !important;
-            background-color: #FFF4CC;
-            border: 1px solid var(--cit-gold);
-            font-weight: 700;
-            padding: 0.38rem 0.75rem !important;
-            border-radius: 999px;
-        }
-
-        .navbar-orgflow .nav-link.sso-link:hover {
-            background-color: var(--cit-gold);
-        }
-
-        .navbar-toggler {
-            border-color: rgba(128, 29, 29, 0.25);
-        }
-
-        .navbar-toggler-icon {
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28128, 29, 29, 0.9%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
-        }
-
-        /* ================================================= */
-        /* CIT.EDU STYLE BUTTONS                             */
-        /* ================================================= */
-        .btn-org-primary {
-            background-color: var(--cit-maroon);
-            color: #FFFFFF;
-            border: 2px solid var(--cit-maroon);
-            border-radius: 999px;
-            font-weight: 700;
-            padding: 0.38rem 1rem;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.35rem;
-            transition: all 0.2s ease;
-        }
-
-        .btn-org-primary:hover {
-            background-color: var(--cit-maroon-dark);
-            border-color: var(--cit-maroon-dark);
-            color: #FFFFFF;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(128, 29, 29, 0.25);
-        }
-
-        .btn-org-gold {
-            background-color: var(--cit-gold);
-            color: var(--cit-ink);
-            border: 2px solid var(--cit-gold);
-            border-radius: 999px;
-            font-weight: 800;
-            padding: 0.38rem 1.1rem;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.35rem;
-            transition: all 0.2s ease;
-        }
-
-        .btn-org-gold:hover {
-            background-color: var(--cit-gold-hover);
-            border-color: var(--cit-gold-hover);
-            color: var(--cit-ink);
-            transform: translateY(-1px);
-        }
-
-        .btn-org-outline {
-            background-color: transparent;
-            color: var(--cit-maroon);
-            border: 1.5px solid var(--cit-maroon);
-            border-radius: 999px;
-            font-weight: 700;
-            padding: 0.38rem 1rem;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.35rem;
-            transition: all 0.2s ease;
-        }
-
-        .btn-org-outline:hover {
-            background-color: var(--cit-maroon);
-            color: #FFFFFF;
-        }
-
-        /* User Pill & Notification Bell */
-        .nav-user-pill {
-            background-color: var(--cit-tile);
-            color: var(--cit-ink);
-            padding: 0.36rem 0.8rem;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            border: 1px solid var(--cit-border);
-            white-space: nowrap;
-            max-width: 165px;
-        }
-
-        .nav-bell-btn {
-            width: 36px;
-            height: 36px;
-            min-width: 36px;
-            border-radius: 50%;
-            background-color: var(--cit-tile);
-            color: var(--cit-maroon);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid var(--cit-border);
-            transition: all 0.2s ease;
-            text-decoration: none;
-        }
-
-        .nav-bell-btn:hover {
-            background-color: #FFF4CC;
-            border-color: var(--cit-gold);
-            color: var(--cit-maroon-dark);
-        }
-
-        /* ================================================= */
-        /* CIT.EDU STYLE CARDS & FORMS                       */
-        /* ================================================= */
-        .card-orgflow {
-            background-color: var(--cit-surface);
-            border: 1px solid var(--cit-border);
-            border-radius: 16px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
-        }
-
-        .card-header-org {
-            background-color: var(--cit-maroon);
-            color: #FFFFFF;
-            font-weight: 700;
-            border-bottom: 3px solid var(--cit-gold);
-            border-top-left-radius: 15px !important;
-            border-top-right-radius: 15px !important;
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--cit-gold);
-            box-shadow: 0 0 0 0.25rem rgba(242, 194, 26, 0.25);
-        }
-
-        /* ================================================= */
-        /* CIT.EDU STYLE INSTITUTIONAL FOOTER                */
-        /* ================================================= */
-        .cit-footer {
-            margin-top: auto;
-            background-color: var(--cit-surface);
-            border-top: 3px solid var(--cit-maroon);
-            color: var(--cit-ink);
-        }
-
-        .cit-footer-title {
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 700;
-            font-size: 0.9rem;
-            color: var(--cit-maroon);
-            margin-bottom: 0.65rem;
-        }
-
-        .cit-footer-link {
-            color: var(--cit-muted);
-            text-decoration: none;
-            font-size: 0.84rem;
-            display: block;
-            margin-bottom: 0.35rem;
-            transition: color 0.15s ease;
-        }
-
-        .cit-footer-link:hover {
-            color: var(--cit-maroon);
-        }
-    </style>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
 </head>
 <body class="{% if is_dark_mode %}cit-dark-mode{% endif %}">
 
     <!-- Institutional White Navbar -->
     <nav class="navbar navbar-expand-xl navbar-orgflow py-2 sticky-top">
         <div class="container">
-            <a class="navbar-brand" href="{% url 'home:home' %}">
+            <a class="navbar-brand" href="{% url 'core:home' %}">
                 <div class="brand-crest">
                     <i class="bi bi-mortarboard-fill"></i>
                 </div>
@@ -497,7 +38,7 @@
                 {% if user.is_authenticated %}
                 <ul class="navbar-nav align-items-xl-center me-auto ms-xl-3 gap-1 my-2 my-xl-0">
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'home:home' %}">
+                        <a class="nav-link" href="{% url 'core:home' %}">
                             <i class="bi bi-speedometer2 text-danger"></i><span>Dashboard</span>
                         </a>
                     </li>
@@ -512,12 +53,12 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'profile:profile' %}">
+                        <a class="nav-link" href="{% url 'accounts:profile' %}">
                             <i class="bi bi-person-circle text-danger"></i><span>Profile</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'user_settings:settings' %}">
+                        <a class="nav-link" href="{% url 'accounts:settings' %}">
                             <i class="bi bi-gear text-danger"></i><span>Settings</span>
                         </a>
                     </li>
@@ -550,15 +91,15 @@
                         </span>
 
                         <!-- Logout -->
-                        <form action="{% url 'login:logout' %}" method="post" class="m-0 d-inline-flex">
+                        <form action="{% url 'accounts:logout' %}" method="post" class="m-0 d-inline-flex">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-org-primary btn-sm">
                                 <i class="bi bi-box-arrow-right"></i><span>Logout</span>
                             </button>
                         </form>
                     {% else %}
-                        <a href="{% url 'login:login' %}" class="btn btn-org-outline btn-sm">Login</a>
-                        <a href="{% url 'register:register' %}" class="btn btn-org-primary btn-sm">Register</a>
+                        <a href="{% url 'accounts:login' %}" class="btn btn-org-outline btn-sm">Login</a>
+                        <a href="{% url 'accounts:register' %}" class="btn btn-org-primary btn-sm">Register</a>
                     {% endif %}
                 </div>
             </div>
@@ -592,13 +133,13 @@
                 <div class="col-md-3 col-6">
                     <div class="cit-footer-title">Quick Links</div>
                     {% if user.is_authenticated %}
-                        <a href="{% url 'home:home' %}" class="cit-footer-link">Dashboard</a>
+                        <a href="{% url 'core:home' %}" class="cit-footer-link">Dashboard</a>
                         <a href="{% url 'organizations:directory' %}" class="cit-footer-link">Organizations Directory</a>
                         <a href="{% url 'posts:feed' %}" class="cit-footer-link">Campus Feed</a>
                         <a href="{% url 'notifications:list' %}" class="cit-footer-link">Notifications</a>
                     {% else %}
-                        <a href="{% url 'login:login' %}" class="cit-footer-link">Student Login</a>
-                        <a href="{% url 'register:register' %}" class="cit-footer-link">Create Account</a>
+                        <a href="{% url 'accounts:login' %}" class="cit-footer-link">Student Login</a>
+                        <a href="{% url 'accounts:register' %}" class="cit-footer-link">Create Account</a>
                     {% endif %}
                 </div>
 
@@ -616,6 +157,6 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 </body>
 </html>

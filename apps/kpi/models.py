@@ -1,5 +1,7 @@
 from django.db import models
+
 from apps.organizations.models import Organization
+
 
 class StudentAgenda(models.Model):
     title = models.CharField(max_length=200)

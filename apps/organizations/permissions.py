@@ -66,7 +66,7 @@ def sso_required(view_func):
     def wrapper(request, *args, **kwargs):
         if not is_sso(request.user):
             messages.error(request, "Access restricted to Student Success Office staff.")
-            return redirect("home:home")
+            return redirect("core:home")
         return view_func(request, *args, **kwargs)
 
     return wrapper

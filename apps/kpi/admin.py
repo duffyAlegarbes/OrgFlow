@@ -1,5 +1,7 @@
 from django.contrib import admin
-from .models import StudentAgenda, KPITarget
+
+from .models import KPITarget, StudentAgenda
+
 
 @admin.register(StudentAgenda)
 class StudentAgendaAdmin(admin.ModelAdmin):

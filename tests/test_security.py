@@ -91,13 +91,13 @@ class DocumentAccessTests(OrgFlowTestCase):
     def test_fake_profile_image_rejected(self):
         self.login(self.member)
         fake = SimpleUploadedFile("me.jpg", b"not an image", content_type="image/jpeg")
-        self.client.post(reverse("profile:profile"), {"profile_image": fake})
+        self.client.post(reverse("accounts:profile"), {"profile_image": fake})
         self.member.profile.refresh_from_db()
         self.assertFalse(self.member.profile.profile_image)
 
     def test_real_profile_image_accepted(self):
         self.login(self.member)
-        self.client.post(reverse("profile:profile"), {"profile_image": SimpleUploadedFile("me.png", png_bytes(), "image/png")})
+        self.client.post(reverse("accounts:profile"), {"profile_image": SimpleUploadedFile("me.png", png_bytes(), "image/png")})
         self.member.profile.refresh_from_db()
         self.assertTrue(self.member.profile.profile_image)
 
@@ -238,19 +238,19 @@ class InputValidationTests(OrgFlowTestCase):
 class LoginTests(OrgFlowTestCase):
     def test_lockout_after_repeated_failures(self):
         for _ in range(5):
-            self.client.post(reverse("login:login"), {"username": "mem", "password": "wrong"})
-        response = self.client.post(reverse("login:login"), {"username": "mem", "password": PASSWORD})
+            self.client.post(reverse("accounts:login"), {"username": "mem", "password": "wrong"})
+        response = self.client.post(reverse("accounts:login"), {"username": "mem", "password": PASSWORD})
         self.assertEqual(response.status_code, 429)
 
     def test_next_is_honoured_but_not_offsite(self):
-        r = self.client.post(reverse("login:login") + "?next=/posts/", {"username": "mem", "password": PASSWORD, "next": "/posts/"})
+        r = self.client.post(reverse("accounts:login") + "?next=/posts/", {"username": "mem", "password": PASSWORD, "next": "/posts/"})
         self.assertEqual(r["Location"], "/posts/")
         self.client.logout()
-        r = self.client.post(reverse("login:login"), {"username": "mem", "password": PASSWORD, "next": "https://evil.example/"})
+        r = self.client.post(reverse("accounts:login"), {"username": "mem", "password": PASSWORD, "next": "https://evil.example/"})
         self.assertNotIn("evil", r["Location"])
 
     def test_registration_requires_email_and_consent(self):
-        url = reverse("register:register")
+        url = reverse("accounts:register")
         base = {"full_name": "New Student", "username": "newbie", "password1": "Sturdy-Pass-2026", "password2": "Sturdy-Pass-2026"}
         self.client.post(url, {**base, "email": "n@cit.edu"})
         self.assertFalse(Organization.objects.none().exists())

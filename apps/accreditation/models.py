@@ -1,7 +1,9 @@
-from django.db import models
 from django.contrib.auth.models import User
-from apps.organizations.models import Organization
+from django.db import models
+
 from apps.documents.models import Document
+from apps.organizations.models import Organization
+
 
 class AccreditationCycle(models.Model):
     academic_year = models.CharField(max_length=20, help_text="e.g. 2024-2025")

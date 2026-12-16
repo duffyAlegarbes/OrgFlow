@@ -1,10 +1,12 @@
 from django.contrib import admin
+
 from .models import (
     AccreditationCycle,
     AccreditationRequirement,
     AccreditationSubmission,
     SubmittedDocument,
 )
+
 
 @admin.register(AccreditationCycle)
 class AccreditationCycleAdmin(admin.ModelAdmin):

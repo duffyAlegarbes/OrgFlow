@@ -1,7 +1,10 @@
 from decimal import Decimal
-from django.shortcuts import render
+
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+
 from apps.organizations.models import OrganizationMembership
+
 
 @login_required
 def home_view(request):
@@ -21,7 +24,7 @@ def home_view(request):
 
     if has_organizations:
         requested_org_slug = request.GET.get('org', '').strip()
-        
+
         if requested_org_slug:
             selected_membership = user_memberships.filter(organization__slug=requested_org_slug).first()
 
@@ -55,4 +58,16 @@ def home_view(request):
         'total_orgs_joined': user_memberships.count(),
         'org_balance': org_balance,
     }
-    return render(request, "home/home.html", context)
+    return render(request, "core/home.html", context)
+
+def healthz_view(request):
+    """Liveness/readiness probe for the load balancer: checks the database."""
+    from django.db import connection
+    from django.http import JsonResponse
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except Exception:
+        return JsonResponse({"status": "error"}, status=503)
+    return JsonResponse({"status": "ok"})

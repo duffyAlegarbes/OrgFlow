@@ -1,7 +1,9 @@
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
+
+from apps.core.validators import org_document_upload_to
 from apps.organizations.models import Organization
-from orgflow_config.validators import org_document_upload_to
+
 
 class Document(models.Model):
     CATEGORY_CHOICES = [

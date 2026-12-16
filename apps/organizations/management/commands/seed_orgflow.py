@@ -1,27 +1,27 @@
 import io
+import os
 from datetime import date, timedelta
 from decimal import Decimal
-import os
 
 from django.conf import settings
-from django.core.management.base import BaseCommand, CommandError
-from django.core.files.base import ContentFile
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
+from django.core.management.base import BaseCommand, CommandError
 from PIL import Image, ImageDraw, ImageFont
 
-from apps.organizations.models import Organization, OrganizationMembership
-from apps.documents.models import Document
-from apps.projects.models import Project, ProjectActivity
-from apps.finance.models import FinancialTransaction
-from apps.kpi.models import StudentAgenda, KPITarget
 from apps.accreditation.models import (
     AccreditationCycle,
     AccreditationRequirement,
     AccreditationSubmission,
     SubmittedDocument,
 )
-from apps.posts.models import Post, PartnershipRequest
+from apps.documents.models import Document
+from apps.finance.models import FinancialTransaction
+from apps.kpi.models import KPITarget, StudentAgenda
 from apps.notifications.models import Notification
+from apps.organizations.models import Organization, OrganizationMembership
+from apps.posts.models import PartnershipRequest, Post
+from apps.projects.models import Project, ProjectActivity
 
 
 def generate_org_logo(acronym, bg_hex, accent_hex="#F2C21A"):
@@ -561,6 +561,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("\nSuccessfully seeded all 9 CIT-U organizations and every feature!"))
         # SSO staff demo account
         from django.contrib.auth.models import Group
+
         from apps.organizations.permissions import SSO_GROUP
         sso_user, sso_created = User.objects.get_or_create(username="sso_admin", defaults={"email": "sso@cit.edu"})
         if sso_created:

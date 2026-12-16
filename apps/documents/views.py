@@ -8,9 +8,9 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.core.validators import validate_document_file
 from apps.organizations.models import Organization
 from apps.organizations.permissions import get_membership, is_president, is_sso, org_access
-from orgflow_config.validators import validate_document_file
 
 from .forms import DocumentUploadForm
 from .models import Document

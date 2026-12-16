@@ -1,10 +1,12 @@
 from decimal import Decimal
 
+from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import Q, Sum
-from django.contrib.auth.models import User
+
 from apps.organizations.models import Organization
 from apps.projects.models import Project
+
 
 class TransactionQuerySet(models.QuerySet):
     def totals(self):

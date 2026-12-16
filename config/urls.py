@@ -5,10 +5,7 @@ from django.views.static import serve
 
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
-    path('login/', include('apps.login.urls')),
-    path('register/', include('apps.register.urls')),
-    path('profile/', include('apps.profile.urls')),
-    path('settings/', include('apps.user_settings.urls')),
+    path('', include('apps.accounts.urls')),
     path('organizations/', include('apps.organizations.urls')),
     path('documents/', include('apps.documents.urls')),
     path('projects/', include('apps.projects.urls')),
@@ -17,7 +14,7 @@ urlpatterns = [
     path('posts/', include('apps.posts.urls')),
     path('notifications/', include('apps.notifications.urls')),
     path('finance/', include('apps.finance.urls')),
-    path('', include('apps.home.urls')),
+    path('', include('apps.core.urls')),
 ]
 
 # Only non-sensitive media (logos, avatars) is publicly served.

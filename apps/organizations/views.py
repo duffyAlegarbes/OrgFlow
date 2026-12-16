@@ -1,14 +1,18 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.core.audit import audit
 from apps.core.validators import validate_image_file
 from apps.notifications.services import notify, notify_org_officers
 
+from . import services
 from .forms import OrganizationForm
 from .models import Organization, OrganizationMembership
+from .permissions import is_sso, sso_required
 
 
 @login_required
@@ -45,6 +49,8 @@ def org_detail_view(request, slug):
     org = get_object_or_404(Organization, slug=slug)
 
     membership = OrganizationMembership.objects.filter(user=request.user, organization=org).first()
+    if org.status != 'Active' and not (membership or is_sso(request.user) or org.created_by_id == request.user.id):
+        raise Http404("Organization not found")
 
     # Production ORM optimization: single JOIN query for user and profile
     active_members = OrganizationMembership.objects.filter(
@@ -94,22 +100,28 @@ def org_create_view(request):
             description=description,
             logo=logo,
             created_by=request.user,
-            status='Active'
+            college=data.get("college", ""),
+            status='Pending'
         )
 
         # 2. Auto-assign Creator as President with Active status
-        OrganizationMembership.objects.create(
+        membership = OrganizationMembership.objects.create(
             user=request.user,
             organization=org,
-            role='President',
+            role='Member',
             status='Active'
         )
+        services.set_role(membership, 'President')
+        services.submit_registration(org)
+        audit(request, "org.registered", org.name, organization=org)
 
-        messages.success(request, f"Organization '{org.name}' created! You have been assigned as President.")
+        messages.success(request, f"'{org.name}' was submitted to the Student Success Office for approval. "
+                                  "You are its President; it will appear in the directory once approved.")
         return redirect("organizations:detail", slug=org.slug)
 
     return render(request, "organizations/create.html", {
-        "categories": Organization.CATEGORY_CHOICES
+        "categories": Organization.CATEGORY_CHOICES,
+        "colleges": Organization.COLLEGE_CHOICES,
     })
 
 
@@ -163,6 +175,7 @@ def org_leave_view(request, slug):
             messages.error(request, "As the sole President, you cannot leave the organization without appointing a new President.")
             return redirect("organizations:detail", slug=org.slug)
 
+    services.end_terms(request.user, org)
     membership.delete()
     messages.success(request, f"You have left {org.name}.")
     return redirect("organizations:directory")
@@ -204,8 +217,9 @@ def manage_members_view(request, slug):
             elif target.role == 'President' and new_role != 'President' and active_presidents.count() <= 1:
                 messages.error(request, "An organization must always have at least one President. Appoint another President first.")
             else:
-                target.role = new_role
-                target.save(update_fields=["role", "updated_at"])
+                old_role = target.role
+                services.set_role(target, new_role)
+                audit(request, "member.role_changed", target.user.username, organization=org, old=old_role, new=new_role)
                 notify(target.user, f"Your role in {org.name} is now {valid_roles[new_role]}.",
                        notification_type="Membership", link=f"/organizations/{org.slug}/")
                 messages.success(request, f"Updated {target.user.username}'s role to {new_role}.")
@@ -216,7 +230,9 @@ def manage_members_view(request, slug):
             elif target.role == 'President' and target.status == 'Active' and active_presidents.count() <= 1:
                 messages.error(request, "You cannot remove the only President.")
             else:
+                services.end_terms(target.user, org)
                 target.delete()
+                audit(request, "member.removed", target.user.username, organization=org)
                 messages.success(request, f"Removed {target.user.username} from the organization.")
 
         elif action in ("approve_request", "reject_request"):
@@ -226,6 +242,7 @@ def manage_members_view(request, slug):
                 target.status = 'Active'
                 target.role = 'Member'
                 target.save(update_fields=["status", "role", "updated_at"])
+                audit(request, "member.approved", target.user.username, organization=org)
                 notify(target.user, f"Welcome! Your request to join {org.name} has been approved.",
                        notification_type="Membership", link=f"/organizations/{org.slug}/")
                 messages.success(request, f"Approved {target.user.username}'s membership!")
@@ -255,4 +272,35 @@ def manage_members_view(request, slug):
         "active_members": active_members,
         "pending_requests": pending_requests,
         "roles": OrganizationMembership.ROLE_CHOICES,
+    })
+
+
+@sso_required
+def sso_registrations_view(request):
+    """SSO: approve/reject new organizations and verify the Supreme Student Government."""
+    if request.method == "POST":
+        org = get_object_or_404(Organization, id=request.POST.get("org_id"))
+        action = request.POST.get("action")
+        remarks = request.POST.get("remarks", "")
+        if action in ("approve", "reject"):
+            if org.status != "Pending":
+                messages.error(request, f"{org.name} is not pending review.")
+            elif action == "reject" and not remarks.strip():
+                messages.error(request, "Please give a reason when rejecting a registration.")
+            else:
+                services.review_registration(org, request.user, approve=(action == "approve"), remarks=remarks)
+                audit(request, f"org.{action}d", org.name, organization=org, remarks=remarks)
+                messages.success(request, f"{org.name}: registration {action}d.")
+        elif action in ("verify_ssg", "unverify_ssg"):
+            services.set_student_government(org, action == "verify_ssg")
+            audit(request, f"org.{action}", org.name, organization=org)
+            messages.success(request, f"{org.name}: student government verification updated.")
+        else:
+            messages.error(request, "Unknown action.")
+        return redirect("organizations:sso_registrations")
+
+    return render(request, "organizations/sso_registrations.html", {
+        "pending": Organization.objects.filter(status="Pending").select_related("created_by").order_by("created_at"),
+        "active": Organization.objects.filter(status="Active").order_by("-is_student_government", "name"),
+        "rejected": Organization.objects.filter(status="Rejected").order_by("-updated_at")[:20],
     })

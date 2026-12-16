@@ -1,11 +1,12 @@
 from django.contrib.auth.models import User
 from django.db import models
 
+from apps.core.models import SoftDeleteModel
 from apps.core.validators import org_document_upload_to
 from apps.organizations.models import Organization
 
 
-class Document(models.Model):
+class Document(SoftDeleteModel):
     CATEGORY_CHOICES = [
         ('CBL', 'Constitution & By-Laws'),
         ('Financial', 'Financial Report'),

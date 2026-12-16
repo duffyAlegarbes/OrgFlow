@@ -17,7 +17,12 @@ class Post(models.Model):
     title = models.CharField(max_length=200)
     content = models.TextField()
     post_type = models.CharField(max_length=30, choices=POST_TYPE_CHOICES, default='General')
+    is_pinned = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-is_pinned', '-created_at']
+        indexes = [models.Index(fields=['-created_at'])]
 
     def __str__(self):
         return f"{self.title} - {self.organization.name}"

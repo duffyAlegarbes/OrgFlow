@@ -47,6 +47,15 @@
                         </select>
                     </div>
 
+                    <!-- College -->
+                    <div class="col-md-6">
+                        <label for="orgCollege" class="form-label fw-bold small text-dark">College / Department</label>
+                        <select id="orgCollege" name="college" class="form-select cit-input">
+                            <option value="">Select college</option>
+                            {% for key, label in colleges %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+
                     <!-- Contact Email -->
                     <div class="col-md-6">
                         <label class="form-label fw-bold small text-dark">Official Contact Email</label>

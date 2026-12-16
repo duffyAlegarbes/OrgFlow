@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.core.audit import audit
 from apps.documents.models import Document
 from apps.organizations.models import Organization
 from apps.organizations.permissions import org_access, sso_required
@@ -112,6 +113,7 @@ def submit_accreditation_view(request, org_slug):
     except services.TransitionError as exc:
         messages.error(request, str(exc))
     else:
+        audit(request, "accreditation.submitted", org.name, organization=org, cycle=submission.cycle.academic_year)
         messages.success(request, "Accreditation application submitted to the Student Success Office!")
     return redirect("accreditation:org_status", org_slug=org.slug)
 
@@ -171,6 +173,8 @@ def sso_review_view(request, submission_id):
         except services.TransitionError as exc:
             messages.error(request, str(exc))
             return redirect("accreditation:sso_review", submission_id=submission.id)
+        audit(request, f"accreditation.{action}", submission.organization.name, organization=submission.organization,
+              status=submission.status, remarks=remarks)
         messages.success(request, f"{submission.organization.name}: status set to '{submission.status}'.")
         return redirect("accreditation:sso_dashboard")
 

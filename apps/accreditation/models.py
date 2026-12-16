@@ -9,6 +9,7 @@ class AccreditationCycle(models.Model):
     academic_year = models.CharField(max_length=20, help_text="e.g. 2024-2025")
     title = models.CharField(max_length=150)
     start_date = models.DateField()
+    deadline = models.DateField(null=True, blank=True, help_text="Submission deadline for organizations")
     is_active = models.BooleanField(default=True)
 
     def __str__(self):

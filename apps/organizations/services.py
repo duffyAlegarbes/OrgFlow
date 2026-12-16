@@ -1,0 +1,71 @@
+"""Membership and organization-lifecycle rules."""
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.notifications.services import notify, notify_org_officers, notify_sso
+
+from .models import OfficerTerm, Organization, current_academic_year
+from .permissions import OFFICER_ROLES
+
+TERM_ROLES = OFFICER_ROLES + ("Adviser",)
+
+
+@transaction.atomic
+def set_role(membership, new_role):
+    """Change a member's role and keep the officer-term history in sync."""
+    old_role = membership.role
+    if old_role == new_role:
+        return membership
+    OfficerTerm.objects.filter(
+        user=membership.user, organization=membership.organization, ended_at__isnull=True
+    ).update(ended_at=timezone.now())
+    membership.role = new_role
+    membership.save(update_fields=["role", "updated_at"])
+    if new_role in TERM_ROLES:
+        OfficerTerm.objects.create(
+            user=membership.user, organization=membership.organization,
+            role=new_role, academic_year=current_academic_year(),
+        )
+    return membership
+
+
+def end_terms(user, organization):
+    OfficerTerm.objects.filter(user=user, organization=organization, ended_at__isnull=True).update(ended_at=timezone.now())
+
+
+def submit_registration(org):
+    notify_sso(
+        f"New organization registration: {org.name}. Review it before it appears in the directory.",
+        notification_type="Organization",
+        link="/organizations/sso/registrations/",
+    )
+
+
+@transaction.atomic
+def review_registration(org, reviewer, approve, remarks=""):
+    org.status = "Active" if approve else "Rejected"
+    org.reviewed_by = reviewer
+    org.review_remarks = remarks.strip()
+    org.save(update_fields=["status", "reviewed_by", "review_remarks", "updated_at"])
+    verdict = "approved and is now listed in the directory" if approve else "was not approved"
+    message = f"Your organization registration for {org.name} {verdict}."
+    if remarks.strip():
+        message += f" Remarks: {remarks.strip()}"
+    notify_org_officers(org, message, notification_type="Organization", link=f"/organizations/{org.slug}/")
+    creator_is_officer = org.created_by and org.memberships.filter(
+        user=org.created_by, status="Active", role__in=TERM_ROLES
+    ).exists()
+    if org.created_by and not creator_is_officer:
+        notify(org.created_by, message, notification_type="Organization", link=f"/organizations/{org.slug}/")
+    return org
+
+
+@transaction.atomic
+def set_student_government(org, verified):
+    """Only one organization can be the verified Supreme Student Government."""
+    if verified:
+        Organization.objects.exclude(pk=org.pk).filter(is_student_government=True).update(is_student_government=False)
+    org.is_student_government = verified
+    org.save(update_fields=["is_student_government", "updated_at"])
+    return org

@@ -3,11 +3,12 @@ import os
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import ProtectedError, Q
+from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.core.audit import audit
 from apps.core.validators import validate_document_file
 from apps.organizations.models import Organization
 from apps.organizations.permissions import get_membership, is_president, is_sso, org_access
@@ -55,7 +56,9 @@ def document_list_view(request, org_slug):
 @login_required
 def document_download_view(request, doc_id):
     """Streams a document only to users allowed to see it (never via public /media/)."""
-    doc = get_object_or_404(Document.objects.select_related("organization"), id=doc_id)
+    doc = get_object_or_404(Document.all_objects.select_related("organization"), id=doc_id)
+    if doc.deleted_at and not (is_sso(request.user) or org_access(request.user, doc.organization)["is_officer"]):
+        raise Http404("Document not found")
     if not can_view_document(request.user, doc):
         raise Http404("Document not found")
     try:
@@ -97,6 +100,7 @@ def document_upload_view(request, org_slug):
     doc.organization = org
     doc.uploaded_by = request.user
     doc.save()
+    audit(request, "document.uploaded", doc.title, organization=org, public=doc.is_public)
     messages.success(request, f"Document '{doc.title}' successfully uploaded to the repository!")
     return redirect("documents:list", org_slug=org.slug)
 
@@ -116,13 +120,8 @@ def document_delete_view(request, doc_id):
         return redirect("documents:list", org_slug=org.slug)
 
     title = doc.title
-    try:
-        stored = doc.file.name
-        doc.delete()
-    except ProtectedError:
-        messages.error(request, f"'{title}' is attached to an accreditation submission and cannot be deleted.")
-        return redirect("documents:list", org_slug=org.slug)
-    if stored:
-        doc.file.storage.delete(stored)
+    # Soft delete: the file is kept so submitted accreditation packages stay intact.
+    doc.soft_delete(request.user)
+    audit(request, "document.deleted", title, organization=org)
     messages.success(request, f"Document '{title}' was successfully removed.")
     return redirect("documents:list", org_slug=org.slug)

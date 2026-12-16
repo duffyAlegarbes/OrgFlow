@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Organization Registrations - SSO{% endblock %}
+
+{% block content %}
+<div class="card card-orgflow p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: #2D1212;"><i class="bi bi-building-check me-2" style="color: #801D1D;"></i>Organization Registrations</h2>
+            <p class="mb-0 small text-muted">New organizations stay out of the directory until the Student Success Office approves them.</p>
+        </div>
+        <a href="{% url 'accreditation:sso_dashboard' %}" class="btn btn-org-outline btn-sm"><i class="bi bi-arrow-left"></i><span>Accreditation Desk</span></a>
+    </div>
+</div>
+
+<div class="card card-orgflow overflow-hidden mb-4">
+    <div class="card-header card-header-org py-3"><h3 class="mb-0 fs-6"><i class="bi bi-hourglass-split me-2 text-warning"></i>Pending review ({{ pending|length }})</h3></div>
+    <div class="list-group list-group-flush">
+        {% for org in pending %}
+        <div class="list-group-item p-3">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <h4 class="h6 fw-bold mb-1">{{ org.name }}{% if org.acronym %} <span class="text-muted">({{ org.acronym }})</span>{% endif %}</h4>
+                    <div class="small text-muted">{{ org.get_category_display }}{% if org.college %} · {{ org.get_college_display }}{% endif %} · registered {{ org.created_at|date:"M j, Y" }}{% if org.created_by %} by @{{ org.created_by.username }}{% endif %}</div>
+                    <p class="small mb-0 mt-2">{{ org.description|truncatechars:300 }}</p>
+                </div>
+                <a href="{% url 'organizations:detail' slug=org.slug %}" class="btn btn-light border btn-sm align-self-start">View profile</a>
+            </div>
+            <form method="post" class="row g-2 mt-2">{% csrf_token %}
+                <input type="hidden" name="org_id" value="{{ org.id }}">
+                <div class="col-12 col-md-8">
+                    <label for="remarks{{ org.id }}" class="visually-hidden">Remarks for {{ org.name }}</label>
+                    <input id="remarks{{ org.id }}" type="text" name="remarks" class="form-control cit-input" placeholder="Remarks (required when rejecting)">
+                </div>
+                <div class="col-6 col-md-2"><button name="action" value="reject" class="btn btn-outline-danger w-100">Reject</button></div>
+                <div class="col-6 col-md-2"><button name="action" value="approve" class="btn btn-success w-100">Approve</button></div>
+            </form>
+        </div>
+        {% empty %}
+        <div class="list-group-item text-center text-muted small py-4">No registrations waiting for review.</div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card card-orgflow overflow-hidden mb-4">
+    <div class="card-header card-header-org py-3"><h3 class="mb-0 fs-6"><i class="bi bi-patch-check-fill me-2 text-warning"></i>Active organizations · Student government verification</h3></div>
+    <div class="list-group list-group-flush">
+        {% for org in active %}
+        <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+            <span class="fw-semibold">{{ org.name }}{% if org.is_student_government %} <span class="badge text-bg-warning ms-1"><i class="bi bi-patch-check-fill"></i> Verified SSG</span>{% endif %}</span>
+            <form method="post" class="m-0">{% csrf_token %}
+                <input type="hidden" name="org_id" value="{{ org.id }}">
+                {% if org.is_student_government %}
+                <button name="action" value="unverify_ssg" class="btn btn-sm btn-light border">Remove SSG status</button>
+                {% else %}
+                <button name="action" value="verify_ssg" class="btn btn-sm btn-org-outline" onclick="return confirm('Make {{ org.name|escapejs }} the verified Supreme Student Government? Any other verified SSG will lose the status.');">Verify as SSG</button>
+                {% endif %}
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% if rejected %}
+<div class="card card-orgflow p-3">
+    <h3 class="h6 fw-bold">Recently rejected</h3>
+    <ul class="small mb-0">{% for org in rejected %}<li>{{ org.name }}{% if org.review_remarks %} · {{ org.review_remarks }}{% endif %}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

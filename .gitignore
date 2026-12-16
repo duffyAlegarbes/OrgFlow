@@ -5,3 +5,8 @@ db.sqlite3
 .DS_Store
 *.log
 .env
+# Uploaded user content (never commit)
+media/
+staticfiles/
+.coverage
+htmlcov/

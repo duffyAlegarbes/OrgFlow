@@ -41,14 +41,7 @@
 </div>
 
 <!-- Alerts -->
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show py-2 small mb-4 rounded-3" role="alert">
-            <i class="bi bi-info-circle-fill me-1"></i> {{ message }}
-            <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-{% endif %}
+
 
 <!-- Filter Bar -->
 <div class="card card-orgflow p-3 mb-4">
@@ -56,11 +49,11 @@
         <div class="col-md-5">
             <div class="input-group">
                 <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                <input type="text" name="search" class="form-control cit-input border-start-0" placeholder="Search posts, topics, or clubs..." value="{{ search_query }}">
+                <input type="text" name="search" class="form-control cit-input border-start-0" placeholder="Search posts, topics, or clubs..." value="{{ search_query }}" aria-label="Search posts, topics, or clubs...">
             </div>
         </div>
         <div class="col-md-3">
-            <select name="type" class="form-select cit-input">
+            <select name="type" class="form-select cit-input" aria-label="Type">
                 <option value="">All Post Types</option>
                 {% for key, label in post_types %}
                     <option value="{{ key }}" {% if selected_type == key %}selected{% endif %}>{{ label }}</option>
@@ -68,7 +61,7 @@
             </select>
         </div>
         <div class="col-md-2">
-            <select name="org" class="form-select cit-input">
+            <select name="org" class="form-select cit-input" aria-label="Org">
                 <option value="">All Orgs</option>
                 {% for o in all_orgs %}
                     <option value="{{ o.slug }}" {% if selected_org_slug == o.slug %}selected{% endif %}>{{ o.acronym|default:o.name }}</option>
@@ -93,7 +86,7 @@
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 pb-3 border-bottom">
                     <div class="d-flex align-items-center gap-3">
                         {% if post.organization.logo %}
-                            <img src="{{ post.organization.logo.url }}" class="rounded-circle border border-2" style="width: 48px; height: 48px; object-fit: cover; border-color: #F2C21A !important;">
+                            <img alt="" src="{{ post.organization.logo.url }}" class="rounded-circle border border-2" style="width: 48px; height: 48px; object-fit: cover; border-color: #F2C21A !important;">
                         {% else %}
                             <div class="rounded-circle d-flex align-items-center justify-content-center text-warning flex-shrink-0" style="width: 48px; height: 48px; background-color: #801D1D;">
                                 <i class="bi bi-building fs-5"></i>
@@ -190,4 +183,5 @@
 </div>
 
 <script src="{% static 'js/posts/posts.js' %}"></script>
+{% include "partials/_pagination.html" %}
 {% endblock %}

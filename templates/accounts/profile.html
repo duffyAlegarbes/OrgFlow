@@ -25,15 +25,7 @@
     <div class="col-lg-9 col-md-10">
 
         <!-- Alert Messages -->
-        {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show py-2 small mb-3 rounded-3" role="alert">
-                    <i class="bi bi-check-circle-fill me-1"></i> {{ message }}
-                    <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
+        
 
         <!-- Hidden Form for Image Upload -->
         <form method="post" enctype="multipart/form-data" id="avatarForm" class="d-none">
@@ -72,9 +64,11 @@
                                 <span class="badge cit-pill-maroon px-3 py-1">
                                     <i class="bi bi-at me-1 text-warning"></i>{{ user.username }}
                                 </span>
-                                <span class="badge cit-pill-gold px-3 py-1">
-                                    Student Officer
-                                </span>
+                                {% for m in memberships %}
+                                <span class="badge cit-pill-gold px-3 py-1">{{ m.get_role_display }} · {{ m.organization.acronym|default:m.organization.name }}</span>
+                                {% empty %}
+                                <span class="badge text-bg-light border px-3 py-1">Student</span>
+                                {% endfor %}
                             </div>
 
                             <span class="small fw-medium" style="color: #4A3728;">

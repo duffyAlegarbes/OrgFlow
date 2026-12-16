@@ -3,6 +3,7 @@ import os
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -42,9 +43,11 @@ def document_list_view(request, org_slug):
         documents = documents.filter(Q(title__icontains=search_query) | Q(category__icontains=search_query))
 
     documents = documents.order_by("-uploaded_at")
+    page = Paginator(documents, 25).get_page(request.GET.get("page"))
     return render(request, "documents/list.html", {
         "org": org,
-        "documents": documents,
+        "documents": page,
+        "page_obj": page,
         **access,
         "categories": Document.CATEGORY_CHOICES,
         "selected_category": category,

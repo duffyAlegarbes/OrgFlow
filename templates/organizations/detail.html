@@ -4,6 +4,8 @@
 {% block title %}{{ org.name }} - OrgFlow{% endblock %}
 
 {% block content %}
+{% if org.status == 'Pending' %}<div class="alert alert-warning small"><i class="bi bi-hourglass-split me-1"></i>This organization is <strong>awaiting Student Success Office approval</strong> and is not yet listed in the directory.</div>
+{% elif org.status == 'Rejected' %}<div class="alert alert-danger small"><i class="bi bi-x-circle me-1"></i>This registration was not approved.{% if org.review_remarks %} Remarks: {{ org.review_remarks }}{% endif %}</div>{% endif %}
 <link rel="stylesheet" href="{% static 'css/organizations/organizations.css' %}">
 <style>
     .cit-org-hero { background: linear-gradient(135deg, #FFFDF7 0%, #FFF1C2 55%, #F2C21A 100%); border: 1px solid #EFE0B1; border-radius: 20px; box-shadow: 0 10px 28px rgba(128,29,29,0.08); }
@@ -55,6 +57,7 @@
 
             <h2 class="fw-bold mb-1" style="color: #2D1212;">
                 {{ org.name }} {% if org.acronym %}<span style="color: #801D1D;">({{ org.acronym }})</span>{% endif %}
+                {% if org.is_student_government %}<span class="badge text-bg-warning fs-6 align-middle"><i class="bi bi-patch-check-fill"></i> Verified Student Government</span>{% endif %}
             </h2>
             <p class="small mb-0 fw-medium" style="color: #4A3728;">
                 <i class="bi bi-people-fill me-1"></i>{{ active_members.count }} Members • Registered {{ org.created_at|date:"F d, Y" }}

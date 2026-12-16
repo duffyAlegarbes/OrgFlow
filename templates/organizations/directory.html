@@ -87,7 +87,7 @@
                                     </span>
                                 {% endif %}
                             </div>
-                            <h5 class="fw-bold mb-0 text-truncate" style="color: #2D1212;" title="{{ org.name }}">{{ org.name }}</h5>
+                            <h5 class="fw-bold mb-0 text-truncate" style="color: #2D1212;" title="{{ org.name }}">{{ org.name }}{% if org.is_student_government %} <i class="bi bi-patch-check-fill text-warning" title="Verified Student Government" aria-label="Verified Student Government"></i>{% endif %}</h5>
                             {% if org.acronym %}
                                 <span class="text-muted small fw-semibold">({{ org.acronym }})</span>
                             {% endif %}

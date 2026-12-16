@@ -13,7 +13,7 @@ class AttachDocumentForm(BaseForm):
 class CycleForm(BaseModelForm):
     class Meta:
         model = AccreditationCycle
-        fields = ["title", "academic_year", "start_date", "is_active"]
+        fields = ["title", "academic_year", "start_date", "deadline", "is_active"]
 
 
 class RequirementForm(BaseForm):

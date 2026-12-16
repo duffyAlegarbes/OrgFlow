@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
 from django.shortcuts import redirect, render
 
 from apps.organizations.models import OrganizationMembership
@@ -9,11 +10,11 @@ from apps.organizations.permissions import is_sso
 
 @login_required
 def home_view(request):
-    user_memberships = OrganizationMembership.objects.filter(
-        user=request.user, status='Active'
-    ).select_related('organization')
+    user_memberships = list(
+        OrganizationMembership.objects.filter(user=request.user, status='Active').select_related('organization')
+    )
 
-    has_organizations = user_memberships.exists()
+    has_organizations = bool(user_memberships)
     if not has_organizations and is_sso(request.user):
         return redirect("accreditation:sso_dashboard")
     pending_requests = OrganizationMembership.objects.filter(
@@ -32,23 +33,22 @@ def home_view(request):
         requested_org_slug = request.GET.get('org', '').strip()
 
         if requested_org_slug:
-            selected_membership = user_memberships.filter(organization__slug=requested_org_slug).first()
+            selected_membership = next((m for m in user_memberships if m.organization.slug == requested_org_slug), None)
 
         if not selected_membership:
-            selected_membership = user_memberships.first()
+            selected_membership = user_memberships[0]
 
         selected_org = selected_membership.organization
         is_officer = selected_membership.role in ['President', 'Officer']
         is_president = selected_membership.role == 'President'
 
-        active_members_count = OrganizationMembership.objects.filter(
-            organization=selected_org, status='Active'
-        ).count()
-
+        counts = OrganizationMembership.objects.filter(organization=selected_org).aggregate(
+            active=Count('id', filter=Q(status='Active')),
+            pending=Count('id', filter=Q(status='Pending')),
+        )
+        active_members_count = counts['active']
         if is_officer:
-            pending_requests_count = OrganizationMembership.objects.filter(
-                organization=selected_org, status='Pending'
-            ).count()
+            pending_requests_count = counts['pending']
 
         _, _, org_balance = selected_org.transactions.all().totals()
 
@@ -61,7 +61,7 @@ def home_view(request):
         'pending_requests_count': pending_requests_count,
         'is_officer': is_officer,
         'is_president': is_president,
-        'total_orgs_joined': user_memberships.count(),
+        'total_orgs_joined': len(user_memberships),
         'org_balance': org_balance,
         'pending_requests': pending_requests,
     }

@@ -144,10 +144,10 @@
 
             <!-- Switcher & Org Profile CTA -->
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                {% if user_memberships.count > 1 %}
+                {% if user_memberships|length > 1 %}
                     <div class="dropdown">
                         <button class="btn btn-light btn-sm dropdown-toggle fw-bold text-dark px-3 py-2 rounded-pill border shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-arrow-left-right me-1 text-maroon"></i>Switch Org ({{ user_memberships.count }})
+                            <i class="bi bi-arrow-left-right me-1 text-maroon"></i>Switch Org ({{ user_memberships|length }})
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                             <li class="dropdown-header small fw-bold text-muted">My Organizations</li>
@@ -386,7 +386,7 @@
             <div class="card card-orgflow p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="fw-bold text-garnet mb-0"><i class="bi bi-collection-fill me-2 text-maroon"></i>My Clubs</h5>
-                    <span class="badge bg-light text-dark border">{{ user_memberships.count }} Active</span>
+                    <span class="badge bg-light text-dark border">{{ user_memberships|length }} Active</span>
                 </div>
                 
                 <div class="d-flex flex-column gap-1">

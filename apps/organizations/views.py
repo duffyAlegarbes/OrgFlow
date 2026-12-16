@@ -42,7 +42,7 @@ def org_directory_view(request):
         "query": query,
         "selected_category": selected_category,
         "categories": Organization.CATEGORY_CHOICES,
-        "total_count": organizations.count(),
+        "total_count": page.paginator.count,
         "user_org_ids": list(user_memberships)
     })
 

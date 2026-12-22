@@ -46,9 +46,9 @@
         </tr>{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">{% if budget.amount_approved is None %}Expenses can be added once SSO approves the request.{% else %}No expenses recorded yet.{% endif %}</td></tr>{% endfor %}</tbody>
     </table></div>
     {% if can_liquidate %}
-    <form method="post" action="{% url 'finance:item_add' budget.id %}" enctype="multipart/form-data" class="row g-3 p-3 border-top">{% csrf_token %}
+    <form method="post" action="{% url 'finance:item_add' budget.id %}" enctype="multipart/form-data" class="p-3 border-top">{% csrf_token %}<div class="row g-3">
         {% for field in item_form %}<div class="col-sm-6"><label class="form-label small fw-bold" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
-        <div class="col-12"><button class="btn btn-org-outline btn-sm">Add expense</button></div>
+        <div class="col-12"><button class="btn btn-org-outline btn-sm">Add expense</button></div></div>
     </form>
     {% if items %}<form method="post" action="{% url 'finance:liquidate' budget.id %}" class="p-3 border-top" onsubmit="return confirm('Submit for liquidation? Expenses will be locked.');">{% csrf_token %}<button class="btn btn-org-primary">Submit liquidation</button></form>{% endif %}
     {% endif %}

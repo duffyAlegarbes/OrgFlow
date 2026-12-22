@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}{{ budget.title }}{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading=budget.title sub=org.name icon="bi-cash-coin" %}
+<div class="row g-4">
+<div class="col-lg-5">
+    <div class="card card-orgflow p-4 mb-3">
+        <div class="mb-3">{% include "finance/_budget_status.html" with status=budget.status %}</div>
+        <dl class="row mb-2">
+            <dt class="col-6">Requested</dt><dd class="col-6 text-end">₱{{ budget.amount_requested|floatformat:"2g" }}</dd>
+            {% if budget.amount_approved is not None %}
+            <dt class="col-6">Approved</dt><dd class="col-6 text-end">₱{{ budget.amount_approved|floatformat:"2g" }}</dd>
+            <dt class="col-6">Spent</dt><dd class="col-6 text-end">₱{{ spent|floatformat:"2g" }}</dd>
+            <dt class="col-6">{% if remaining < 0 %}Over budget{% else %}Unspent{% endif %}</dt><dd class="col-6 text-end {% if remaining < 0 %}text-danger fw-bold{% endif %}">₱{{ remaining|floatformat:"2g" }}</dd>
+            {% endif %}
+        </dl>
+        {% if budget.event %}<p class="small">Event: <a href="{% url 'events:detail' budget.event_id %}">{{ budget.event.title }}</a></p>{% endif %}
+        <p class="mb-0" style="white-space:pre-line; overflow-wrap:anywhere;">{{ budget.purpose }}</p>
+    </div>
+    {% if budget.remarks %}<div class="card card-orgflow p-4 mb-3"><h3 class="h6 fw-bold">SSO remarks</h3><p class="mb-0" style="white-space:pre-line;">{{ budget.remarks }}</p></div>{% endif %}
+    {% if can_edit %}<a class="btn btn-org-primary btn-sm px-3 py-2" href="{% url 'finance:budget_edit' budget.id %}">Edit and resubmit</a>{% endif %}
+    {% if review_request or review_liquidation %}
+    <form method="post" action="{% url 'finance:budget_decide' budget.id %}" class="card card-orgflow p-4">{% csrf_token %}
+        {% if review_request %}<label class="form-label small fw-bold" for="amt">Approved amount (₱)</label>
+        <input id="amt" type="number" step="0.01" min="0.01" name="amount_approved" value="{{ budget.amount_requested|stringformat:'.2f' }}" class="form-control mb-3">{% endif %}
+        <label class="form-label small fw-bold" for="rem">Remarks (required to return or reject)</label>
+        <textarea id="rem" name="remarks" rows="3" maxlength="2000" class="form-control mb-3"></textarea>
+        <div class="d-flex flex-wrap gap-2">
+        {% if review_request %}
+            <button class="btn btn-success rounded-pill" name="action" value="approve">Approve</button>
+            <button class="btn btn-warning rounded-pill" name="action" value="revision">Return</button>
+            <button class="btn btn-danger rounded-pill" name="action" value="reject">Reject</button>
+        {% else %}
+            <button class="btn btn-success rounded-pill" name="action" value="close">Accept and close</button>
+            <button class="btn btn-warning rounded-pill" name="action" value="return">Return liquidation</button>
+        {% endif %}</div>
+    </form>{% endif %}
+</div>
+<div class="col-lg-7"><div class="card card-orgflow">
+    <h3 class="h6 fw-bold p-3 mb-0">Expenses and receipts</h3>
+    <div class="table-responsive"><table class="table align-middle mb-0 table-stack">
+        <thead><tr><th>Expense</th><th>Date</th><th class="text-end">Amount</th><th>Receipt</th>{% if can_liquidate %}<th><span class="visually-hidden">Remove</span></th>{% endif %}</tr></thead>
+        <tbody>{% for i in items %}<tr><td>{{ i.description }}</td><td>{{ i.spent_on|date:"M d, Y" }}</td><td class="text-end">₱{{ i.amount|floatformat:"2g" }}</td>
+            <td><a href="{% url 'finance:receipt' i.id %}" target="_blank" rel="noopener">View</a></td>
+            {% if can_liquidate %}<td><form method="post" action="{% url 'finance:item_delete' i.id %}" onsubmit="return confirm('Remove this expense?');">{% csrf_token %}<button class="btn btn-outline-danger btn-sm rounded-pill" aria-label="Remove {{ i.description }}"><i class="bi bi-trash"></i></button></form></td>{% endif %}
+        </tr>{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">{% if budget.amount_approved is None %}Expenses can be added once SSO approves the request.{% else %}No expenses recorded yet.{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if can_liquidate %}
+    <form method="post" action="{% url 'finance:item_add' budget.id %}" enctype="multipart/form-data" class="row g-3 p-3 border-top">{% csrf_token %}
+        {% for field in item_form %}<div class="col-sm-6"><label class="form-label small fw-bold" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+        <div class="col-12"><button class="btn btn-org-outline btn-sm">Add expense</button></div>
+    </form>
+    {% if items %}<form method="post" action="{% url 'finance:liquidate' budget.id %}" class="p-3 border-top" onsubmit="return confirm('Submit for liquidation? Expenses will be locked.');">{% csrf_token %}<button class="btn btn-org-primary">Submit liquidation</button></form>{% endif %}
+    {% endif %}
+</div></div>
+</div>
+<a class="btn btn-light border rounded-pill btn-sm mt-4" href="{% url 'finance:budgets' org.slug %}"><i class="bi bi-arrow-left"></i> All budget requests</a>
+{% endblock %}

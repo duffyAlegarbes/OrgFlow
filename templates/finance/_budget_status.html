@@ -1,0 +1,1 @@
+<span class="badge rounded-pill px-3 py-1 {% if status == 'Closed' %}bg-success{% elif status == 'Approved' %}bg-primary{% elif status == 'Rejected' %}bg-danger{% elif status == 'Requires Revision' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ status }}</span>

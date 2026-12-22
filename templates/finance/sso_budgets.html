@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Budgets{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Budgets & Liquidation" sub="Review requests, then check receipts before closing." icon="bi-cash-coin" %}
+<div class="card card-orgflow mb-4"><h3 class="h6 fw-bold p-3 mb-0">Needs your review ({{ to_review|length }})</h3>{% include "finance/_budget_table.html" with budgets=to_review show_org=True empty="Nothing to review." %}</div>
+<div class="card card-orgflow mb-4"><h3 class="h6 fw-bold p-3 mb-0">Approved, not yet liquidated</h3>{% include "finance/_budget_table.html" with budgets=unliquidated show_org=True empty="None outstanding." %}</div>
+<div class="card card-orgflow"><h3 class="h6 fw-bold p-3 mb-0">Recently closed</h3>{% include "finance/_budget_table.html" with budgets=closed show_org=True empty="None yet." %}</div>
+{% endblock %}

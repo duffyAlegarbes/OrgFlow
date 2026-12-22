@@ -112,3 +112,7 @@ def org_logo_upload_to(instance, filename):
 
 def profile_image_upload_to(instance, filename):
     return _uuid_name("profile", filename)
+
+
+def receipt_upload_to(instance, filename):
+    return _uuid_name("receipts", filename)

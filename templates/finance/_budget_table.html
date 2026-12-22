@@ -1,0 +1,11 @@
+<div class="table-responsive"><table class="table align-middle mb-0 table-stack">
+    <thead><tr><th>Request</th>{% if show_org %}<th>Organization</th>{% endif %}<th class="text-end">Requested</th><th class="text-end">Approved</th><th class="text-end">Spent</th><th>Status</th></tr></thead>
+    <tbody>{% for b in budgets %}<tr>
+        <td><a class="fw-semibold" href="{% url 'finance:budget_detail' b.id %}">{{ b.title }}</a></td>
+        {% if show_org %}<td>{{ b.organization.acronym|default:b.organization.name }}</td>{% endif %}
+        <td class="text-end">₱{{ b.amount_requested|floatformat:"2g" }}</td>
+        <td class="text-end">{% if b.amount_approved is not None %}₱{{ b.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}</td>
+        <td class="text-end">₱{{ b.total|default:0|floatformat:"2g" }}</td>
+        <td>{% include "finance/_budget_status.html" with status=b.status %}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">{{ empty }}</td></tr>{% endfor %}</tbody>
+</table></div>

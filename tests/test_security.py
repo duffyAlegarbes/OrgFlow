@@ -259,3 +259,17 @@ class LoginTests(OrgFlowTestCase):
         self.client.post(url, {**base, "email": "n@cit.edu", "privacy_consent": "on"})
         user = User.objects.get(username="newbie")
         self.assertEqual(user.profile.full_name, "New Student")
+
+
+class ImageFormatTests(OrgFlowTestCase):
+    def test_tiff_is_rejected_without_being_parsed(self):
+        import io
+
+        from PIL import Image
+
+        from apps.core.validators import _is_real_image
+
+        for fmt, expected in [("PNG", True), ("TIFF", False)]:
+            buffer = io.BytesIO()
+            Image.new("L", (2, 2)).save(buffer, fmt)
+            self.assertIs(_is_real_image(buffer), expected)

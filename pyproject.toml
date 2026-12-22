@@ -10,7 +10,7 @@ target-version = "py312"
 extend-exclude = ["*/migrations/*", "scripts/*"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "DJ", "S", "UP"]
+select = ["E", "F", "W", "I", "B", "DJ", "S", "UP", "TID251"]
 ignore = [
     "S101",   # assert in tests
     "S311",   # random for non-crypto
@@ -26,3 +26,6 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps", "config"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"PIL.ImageMath".msg = "Affected by CVE-2026-137940; the CI audit exception relies on this not being used."

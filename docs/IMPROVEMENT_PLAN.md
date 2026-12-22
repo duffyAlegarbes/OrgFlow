@@ -195,21 +195,21 @@ OrgFlow/
 
 Ranked by how many roles asked for it and dependency order.
 
-| Feature | Requested by |
-|---|---|
-| **Admin/SSO analytics dashboard** — accreditation rates, org health, finance overview across orgs | Admin, SSO |
-| **Exports** — CSV/Excel/PDF for desk, ledgers, rosters, KPI; recognition certificate PDF | Admin, SSO |
-| **Campus events calendar** with venue/date conflict warnings and blackout dates | SSG, Student |
-| **Activity/event proposal approval** (Officer → Adviser → SSG endorsement → SSO) | SSO, Admin, SSG |
-| **Budget proposal → liquidation** with receipts | SSG, Admin |
-| **Announcements** — targeted, pinned, notifying | SSG |
-| **Partnership/joint-event workflow** (replace `mailto`) | SSG |
-| **Email notifications + password reset**, CIT-U email verification | All |
-| **"My tasks"** view for members | Student |
-| Follow an org without joining | Student |
-| Surveys / feedback / petitions | SSG |
-| QR attendance check-in for events | Student |
-| Interested / comment on posts | Student |
+| Feature | Requested by | Status |
+|---|---|---|
+| Admin/SSO analytics dashboard | Admin, SSO | Done: `/reports/sso/` |
+| Exports | Admin, SSO | Done as CSV (orgs, ledger, roster, KPI, attendance, surveys) and a printable recognition certificate |
+| Campus events calendar with conflict warnings and blackout dates | SSG, Student | Done: `/events/` |
+| Event proposal approval | SSO, Admin, SSG | Done; adviser and SSG endorsement are optional |
+| Budget proposal and liquidation with receipts | SSG, Admin | Done; approved expenses are not copied to the ledger automatically |
+| Announcements: targeted, pinned, notifying | SSG | Done |
+| Partnership workflow | SSG | Done; email kept as a second option |
+| Email notifications and password reset | All | Done. Verifying that a CIT-U address belongs to the student: **open** |
+| My Tasks | Student | Done, with due dates |
+| Follow an org without joining | Student | Done |
+| Surveys and feedback | SSG | Done. Petitions: **open** |
+| QR attendance check-in | Student | Done |
+| Interested and comments on posts | Student | Done |
 
 ---
 

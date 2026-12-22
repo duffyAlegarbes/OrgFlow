@@ -14,7 +14,7 @@ python -m venv .venv
 pip install -r requirements/dev.txt
 copy .env.example .env            # then set SECRET_KEY and DEBUG=True
 python manage.py migrate
-python manage.py seed_orgflow     # demo data (DEBUG only); demo password: OrgFlowPass2026!
+python manage.py seed_orgflow     # demo data (DEBUG and a local database only); demo password: OrgFlowPass2026!
 python manage.py runserver
 ```
 
@@ -66,6 +66,10 @@ CI (`.github/workflows/ci.yml`) runs all of the above plus `check --deploy`, `co
 4. Run `gunicorn config.wsgi` (see `Procfile` / `Dockerfile`). Health check: `GET /healthz/`.
 5. Uploaded files live in `MEDIA_ROOT`; put it on persistent storage and back it up with the database.
    Only logos and avatars are publicly served; documents are streamed through an access-checked view.
+
+On Supabase, `migrate` also turns on row level security for every table, because Supabase's public REST API can
+otherwise read them. Django is not affected: it connects as the table owner. `manage.py` uses whatever `DATABASE_URL`
+is in `.env`, so point it at a local SQLite file while developing.
 
 ### Upgrading an existing database from OrgFlow 1.x
 

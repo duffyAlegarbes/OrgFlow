@@ -61,3 +61,27 @@ class PartnershipOffer(models.Model):
 
     def __str__(self):
         return f"{self.organization} -> {self.request.post.title} ({self.status})"
+
+
+class PostInterest(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="interests")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["post", "user"], name="unique_post_interest")]
+
+    def __str__(self):
+        return f"{self.user} is interested in {self.post}"
+
+
+class Comment(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    text = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.author} on {self.post}"

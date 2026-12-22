@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading=post.title sub=post.organization.name icon="bi-megaphone" %}
+<div class="mx-auto" style="max-width:760px;">
+<div class="card card-orgflow p-4 mb-3">
+    <p class="small text-muted">{{ post.get_post_type_display }} · {{ post.author.profile.full_name|default:post.author.username }} · {{ post.created_at|date:"M d, Y" }}</p>
+    <p style="white-space:pre-line; overflow-wrap:anywhere;">{{ post.content }}</p>
+    <form method="post" action="{% url 'posts:interest' post.id %}">{% csrf_token %}<button class="btn btn-sm {% if is_interested %}btn-org-primary{% else %}btn-org-outline{% endif %}" aria-pressed="{{ is_interested|yesno:'true,false' }}"><i class="bi {% if is_interested %}bi-star-fill{% else %}bi-star{% endif %}"></i> Interested ({{ interest_count }})</button></form>
+</div>
+<div class="card card-orgflow p-4">
+    <h3 class="h6 fw-bold">Comments ({{ page_obj.paginator.count }})</h3>
+    <form method="post" class="mb-3">{% csrf_token %}<label class="visually-hidden" for="cText">Write a comment</label>
+        <textarea id="cText" name="text" class="form-control mb-2" rows="2" maxlength="1000" placeholder="Write a comment" required></textarea>
+        <button class="btn btn-org-primary btn-sm">Comment</button></form>
+    {% for c in comments %}<div class="border-top py-3 d-flex justify-content-between gap-2">
+        <div><strong class="small">{{ c.author.profile.full_name|default:c.author.username }}</strong> <span class="small text-muted">{{ c.created_at|timesince }} ago</span>
+        <p class="mb-0" style="white-space:pre-line; overflow-wrap:anywhere;">{{ c.text }}</p></div>
+        {% if can_moderate or c.author_id == user.id %}<form method="post" action="{% url 'posts:comment_delete' c.id %}" onsubmit="return confirm('Remove this comment?');">{% csrf_token %}<button class="btn btn-light border btn-sm rounded-pill" aria-label="Remove comment"><i class="bi bi-trash"></i></button></form>{% endif %}
+    </div>{% empty %}<p class="text-muted small mb-0">No comments yet.</p>{% endfor %}
+    {% include "partials/_pagination.html" %}
+</div>
+<a class="btn btn-light border rounded-pill btn-sm mt-4" href="{% url 'posts:feed' %}"><i class="bi bi-arrow-left"></i> Campus feed</a>
+</div>
+{% endblock %}

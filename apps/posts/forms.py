@@ -26,3 +26,7 @@ class PostEditForm(BaseForm):
 class PartnershipOfferForm(BaseForm):
     organization_id = forms.IntegerField(min_value=1, label="Organization")
     message = forms.CharField(max_length=2000, label="Message")
+
+
+class CommentForm(BaseForm):
+    text = forms.CharField(max_length=1000, label="Comment")

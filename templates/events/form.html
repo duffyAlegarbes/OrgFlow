@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{% if event %}Edit{% else %}Propose{% endif %} Event{% endblock %}
+{% block content %}
+{% if event %}{% include "events/_header.html" with heading="Edit proposal" sub=org.name %}{% else %}{% include "events/_header.html" with heading="Propose an event" sub=org.name %}{% endif %}
+<form method="post" class="card card-orgflow p-4 mx-auto" style="max-width:760px;" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="text-danger small mb-3">{{ form.non_field_errors.0 }}</div>{% endif %}
+    <div class="row g-3">
+    {% for field in form %}
+        <div class="{% if field.name in 'venue start end expected_attendees estimated_budget' and field.name != 'venue' %}col-md-6{% else %}col-12{% endif %}">
+        {% if field.name == 'is_public' %}
+            <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+        {% else %}
+            <label class="form-label small fw-bold" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+        {% endif %}
+        {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+        </div>
+    {% endfor %}
+    </div>
+    <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-org-primary">Save draft</button>
+        <a class="btn btn-light border rounded-pill" href="{% if event %}{% url 'events:detail' event.id %}{% else %}{% url 'events:org_events' org.slug %}{% endif %}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

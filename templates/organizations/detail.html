@@ -101,6 +101,9 @@
         <a href="{% url 'projects:list' org_slug=org.slug %}" class="cit-workspace-pill">
             <i class="bi bi-kanban-fill text-danger"></i>Projects &amp; Activities
         </a>
+        <a href="{% url 'events:org_events' org_slug=org.slug %}" class="cit-workspace-pill">
+            <i class="bi bi-calendar-event-fill text-danger"></i>Events
+        </a>
         <a href="{% url 'documents:list' org_slug=org.slug %}" class="cit-workspace-pill">
             <i class="bi bi-folder2-open text-danger"></i>Documents Repository
         </a>

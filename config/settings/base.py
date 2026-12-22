@@ -133,6 +133,8 @@ LOGIN_LOCKOUT_SECONDS = int(os.environ.get("LOGIN_LOCKOUT_SECONDS", "900"))
 
 # Optional: restrict self-registration to institutional email domains, e.g. "cit.edu"
 REGISTRATION_EMAIL_DOMAINS = env_list("REGISTRATION_EMAIL_DOMAINS")
+# Optional: require a confirmed email to join or register an org, or use petitions. Needs working email.
+REQUIRE_VERIFIED_EMAIL = env_bool("REQUIRE_VERIFIED_EMAIL", False)
 
 # Sessions: 8-hour lifetime, cookie never readable from JS.
 SESSION_COOKIE_AGE = int(os.environ.get("SESSION_COOKIE_AGE", str(60 * 60 * 8)))

@@ -10,11 +10,18 @@ class Profile(models.Model):
     bio = models.TextField(blank=True)
     profile_image = models.ImageField(upload_to=profile_image_upload_to, blank=True, null=True)
 
+    # The address that was confirmed. Changing User.email anywhere un-verifies the account by itself.
+    verified_email = models.EmailField(blank=True, editable=False)
+
     class Meta:
         db_table = "profile_profile"  # kept from the former `profile` app
 
     def __str__(self):
         return self.user.username
+
+    @property
+    def email_is_verified(self):
+        return bool(self.user.email) and self.verified_email == self.user.email.lower()
 
 
 class UserSettings(models.Model):

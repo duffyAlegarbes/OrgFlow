@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.accounts.verification import verified_email_required
 from apps.core.audit import audit
 from apps.reports.csv_export import csv_response
 
@@ -30,6 +31,7 @@ def petition_list_view(request):
 
 
 @login_required
+@verified_email_required
 def petition_create_view(request):
     if not services.can_create(request.user):
         messages.error(request, f"You can have at most {services.MAX_ACTIVE_PER_STUDENT} petitions pending or open at a time.")
@@ -71,6 +73,7 @@ def petition_detail_view(request, petition_id):
 
 @login_required
 @require_POST
+@verified_email_required
 def petition_sign_view(request, petition_id):
     petition, _ = _visible(request, petition_id)
     if not petition.accepts_signatures:

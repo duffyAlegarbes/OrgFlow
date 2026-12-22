@@ -1,7 +1,8 @@
 from django import forms
-from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+
+from .verification import domain_error
 
 
 class RegistrationForm(UserCreationForm):
@@ -18,9 +19,9 @@ class RegistrationForm(UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        domains = [d.lower() for d in settings.REGISTRATION_EMAIL_DOMAINS]
-        if domains and email.rsplit("@", 1)[-1] not in domains:
-            raise forms.ValidationError(f"Please use your institutional email ({', '.join('@' + d for d in domains)}).")
+        error = domain_error(email)
+        if error:
+            raise forms.ValidationError(error)
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists.")
         return email

@@ -207,7 +207,7 @@ Ranked by how many roles asked for it and dependency order.
 | Email notifications and password reset | All | Done. Verifying that a CIT-U address belongs to the student: **open** |
 | My Tasks | Student | Done, with due dates |
 | Follow an org without joining | Student | Done |
-| Surveys and feedback | SSG | Done. Petitions: **open** |
+| Surveys and feedback | SSG | Done, plus petitions at `/petitions/` (reviewed by SSG or SSO before they open) |
 | QR attendance check-in | Student | Done |
 | Interested and comments on posts | Student | Done |
 

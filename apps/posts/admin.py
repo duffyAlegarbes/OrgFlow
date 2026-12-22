@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import PartnershipRequest, Post
+from .models import PartnershipOffer, PartnershipRequest, Post
 
 
 @admin.register(Post)
@@ -13,3 +13,6 @@ class PostAdmin(admin.ModelAdmin):
 class PartnershipRequestAdmin(admin.ModelAdmin):
     list_display = ('post', 'target_category', 'status')
     list_filter = ('status', 'target_category')
+
+
+admin.site.register(PartnershipOffer)

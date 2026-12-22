@@ -1,0 +1,5 @@
+{% if form.non_field_errors %}<div class="text-danger small mb-2">{{ form.non_field_errors.0 }}</div>{% endif %}
+{% for field in form %}<div class="mb-3">
+{% if field.name == 'is_anonymous' or field.name == 'is_required' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+{% else %}<label class="form-label small fw-bold" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+{% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}

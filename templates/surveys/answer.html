@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ survey.title }}{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading=survey.title sub=survey.organization.name icon="bi-ui-checks" %}
+<div class="mx-auto" style="max-width:680px;">
+{% if answered %}<div class="card card-orgflow p-5 text-center"><i class="bi bi-check-circle-fill text-success fs-1"></i><p class="fw-bold mb-0 mt-2">You've answered this survey. Thank you!</p></div>
+{% elif not form %}<div class="card card-orgflow p-5 text-center"><p class="mb-0">This survey is closed.</p></div>
+{% else %}
+{% if survey.description %}<p style="white-space:pre-line;">{{ survey.description }}</p>{% endif %}
+<p class="small text-muted"><i class="bi {% if survey.is_anonymous %}bi-incognito{% else %}bi-person-badge{% endif %} me-1"></i>{% if survey.is_anonymous %}Anonymous: your name isn't stored with your answers. Officers can see how many people answered.{% else %}Officers of {{ survey.organization.acronym|default:survey.organization.name }} will see your name with your answers.{% endif %}</p>
+<form method="post" novalidate>{% csrf_token %}
+{% for field in form %}<fieldset class="card card-orgflow p-4 mb-3">
+    <legend class="h6 fw-bold">{{ field.label }}{% if field.field.required %} <span class="text-danger" title="Required">*</span>{% endif %}</legend>
+    {% if field.field.choices %}<div class="d-flex flex-wrap gap-3">{% for radio in field %}<label class="d-inline-flex align-items-center gap-2 py-2">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div>
+    {% else %}<label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+    {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+</fieldset>{% endfor %}
+<button class="btn btn-org-primary">Send answers</button>
+</form>{% endif %}
+</div>
+{% endblock %}

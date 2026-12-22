@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ org.name }} Events{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Events" sub=org.name %}
+<div class="d-flex gap-2 flex-wrap mb-3">
+    {% if is_officer and org.status == 'Active' %}<a class="btn btn-org-primary btn-sm px-3 py-2" href="{% url 'events:create' org.slug %}"><i class="bi bi-plus-circle-fill"></i> Propose event</a>{% endif %}
+    <a class="btn btn-org-outline btn-sm px-3 py-2" href="{% url 'events:calendar' %}"><i class="bi bi-calendar3"></i> Campus calendar</a>
+    <a class="btn btn-light border rounded-pill btn-sm px-3 py-2" href="{% url 'organizations:detail' org.slug %}"><i class="bi bi-arrow-left"></i> Back to org</a>
+</div>
+<div class="card card-orgflow"><div class="table-responsive"><table class="table align-middle mb-0 table-stack">
+    <thead><tr><th>Event</th><th>When</th><th>Venue</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for e in events %}<tr>
+        <td><a class="fw-semibold" href="{% url 'events:detail' e.id %}">{{ e.title }}</a></td>
+        <td>{{ e.start|date:"M d, Y g:i A" }}</td><td>{{ e.venue }}</td>
+        <td>{% include "events/_status.html" with status=e.status %}</td>
+    </tr>{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No events yet.</td></tr>{% endfor %}
+    </tbody>
+</table></div></div>
+{% endblock %}

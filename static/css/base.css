@@ -502,3 +502,19 @@ body.cit-dark-mode .cit-partnership-callout, body.cit-dark-mode .cit-partnership
 body.cit-dark-mode .cit-partnership-callout .bi { color: #F2C21A !important; }
 body.cit-dark-mode .badge-pending { background-color: #FFF3CC !important; color: #5C4300 !important; border: 1px solid #F2C21A; }
 body.cit-dark-mode .text-dark { color: #F3ECE6 !important; }
+
+/* ===== Events calendar ===== */
+.cit-event-hero { background: linear-gradient(135deg, #FFFDF7 0%, #FFF1C2 55%, #F2C21A 100%); border: 1px solid #EFE0B1; border-radius: 20px; color: #2D1212; }
+body.cit-dark-mode .cit-event-hero, body.cit-dark-mode .cit-event-hero h2, body.cit-dark-mode .cit-event-hero p { color: #2D1212 !important; }
+.cal-grid { table-layout: fixed; }
+.cal-grid td { height: 104px; vertical-align: top; padding: .35rem; overflow: hidden; }
+.cal-grid .is-out { opacity: .45; }
+.cal-grid .is-today .cal-day { background: #801D1D; color: #fff; border-radius: 999px; padding: .05rem .45rem; }
+.cal-grid .is-blackout { background: repeating-linear-gradient(135deg, rgba(128,29,29,.07) 0 6px, transparent 6px 12px); }
+.cal-event { display: block; font-size: .75rem; font-weight: 600; background: #801D1D; color: #fff !important; border-radius: 4px; padding: .1rem .35rem; margin-top: .2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+
+/* Narrow desktops: drop decorative nav icons so the SSO menu fits */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .navbar-orgflow .navbar-nav .nav-link .bi { display: none; }
+    .navbar-orgflow .nav-user-pill { max-width: 120px; }
+}

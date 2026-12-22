@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Campus Events{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Campus Events" sub="Approved activities from every student organization." %}
+<div class="card card-orgflow p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <a class="btn btn-org-outline btn-sm" href="?month={{ prev_month|date:'Y-m' }}" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
+            <h3 class="h5 fw-bold mb-0">{{ month|date:"F Y" }}</h3>
+            <a class="btn btn-org-outline btn-sm" href="?month={{ next_month|date:'Y-m' }}" aria-label="Next month"><i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            {% if is_sso_user %}<a class="btn btn-org-primary btn-sm" href="{% url 'events:sso_queue' %}"><i class="bi bi-inbox"></i> Proposals</a>{% endif %}
+            <a class="btn btn-org-outline btn-sm" href="{% url 'events:calendar_ics' %}"><i class="bi bi-calendar-plus"></i> Add to my calendar</a>
+        </div>
+    </div>
+    <table class="table table-bordered cal-grid mb-0 d-none d-md-table">
+        <thead><tr>{% for d in weekdays %}<th scope="col" class="text-center small">{{ d }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for week in weeks %}<tr>
+            {% for day in week %}
+            <td class="{% if not day.in_month %}is-out{% endif %} {% if day.date == today %}is-today{% endif %} {% if day.blackout %}is-blackout{% endif %}">
+                <span class="cal-day small fw-bold">{{ day.date.day }}</span>
+                {% if day.blackout %}<span class="d-block small text-muted text-truncate" title="{{ day.blackout.reason }}">{{ day.blackout.reason }}</span>{% endif %}
+                {% for e in day.events|slice:":3" %}<a class="cal-event" href="{% url 'events:detail' e.id %}" title="{{ e.title }} · {{ e.venue }}">{{ e.title }}</a>{% endfor %}
+                {% if day.events|length > 3 %}<span class="small text-muted">+{{ day.events|length|add:"-3" }} more</span>{% endif %}
+            </td>
+            {% endfor %}
+        </tr>{% endfor %}
+        </tbody>
+    </table>
+    <div class="d-md-none">{% for b in month_blackouts %}<p class="small text-muted mb-1"><i class="bi bi-slash-circle me-1"></i>{{ b.date|date:"M d" }}: {{ b.reason }}</p>{% endfor %}</div>
+</div>
+<h3 class="h6 fw-bold mb-3">This month</h3>
+<div class="row g-3">
+    {% for e in month_events %}
+    <div class="col-md-6 col-lg-4"><a class="card card-orgflow p-3 h-100 text-decoration-none" href="{% url 'events:detail' e.id %}">
+        <span class="small fw-bold text-muted">{{ e.start|date:"D, M d · g:i A" }}</span>
+        <span class="fw-bold text-dark">{{ e.title }}</span>
+        <span class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ e.venue }} · {{ e.organization.acronym|default:e.organization.name }}</span>
+    </a></div>
+    {% empty %}<p class="text-muted">No approved events this month.</p>{% endfor %}
+</div>
+{% endblock %}

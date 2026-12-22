@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Event Proposals{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Event Proposals" sub="Review submitted activities and manage blackout dates." icon="bi-inbox" %}
+<div class="card card-orgflow mb-4"><h3 class="h6 fw-bold p-3 mb-0">Awaiting review ({{ pending|length }})</h3>
+<div class="table-responsive"><table class="table align-middle mb-0 table-stack">
+    <thead><tr><th>Event</th><th>Organization</th><th>When</th><th>Venue</th><th>Endorsed</th><th>Conflicts</th></tr></thead>
+    <tbody>{% for e in pending %}<tr>
+        <td><a class="fw-semibold" href="{% url 'events:detail' e.id %}">{{ e.title }}</a></td>
+        <td>{{ e.organization.acronym|default:e.organization.name }}</td><td>{{ e.start|date:"M d, Y g:i A" }}</td><td>{{ e.venue }}</td>
+        <td>{% if e.adviser_endorsed_at %}Adviser{% endif %}{% if e.adviser_endorsed_at and e.ssg_endorsed_at %}, {% endif %}{% if e.ssg_endorsed_at %}SSG{% endif %}{% if not e.adviser_endorsed_at and not e.ssg_endorsed_at %}—{% endif %}</td>
+        <td>{% if e.has_conflicts %}<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle"></i> Check</span>{% else %}None{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Nothing to review.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="row g-4">
+<div class="col-lg-6"><div class="card card-orgflow p-4 h-100"><h3 class="h6 fw-bold">Blackout dates</h3>
+    <form method="post" class="row g-2 mb-3">{% csrf_token %}
+        <div class="col-sm-5"><label class="visually-hidden" for="id_date">Date</label>{{ form.date }}</div>
+        <div class="col-sm-5"><label class="visually-hidden" for="id_reason">Reason</label>{{ form.reason }}</div>
+        <div class="col-sm-2"><button class="btn btn-org-primary w-100">Add</button></div>
+    </form>
+    {% for b in blackouts %}<form method="post" class="d-flex justify-content-between align-items-center border-top py-2">{% csrf_token %}
+        <span class="small"><strong>{{ b.date|date:"M d, Y" }}</strong> {{ b.reason }}</span>
+        <button class="btn btn-sm btn-outline-danger rounded-pill" name="delete_blackout" value="{{ b.id }}">Remove</button>
+    </form>{% empty %}<p class="text-muted small mb-0">None scheduled.</p>{% endfor %}
+</div></div>
+<div class="col-lg-6"><div class="card card-orgflow p-4 h-100"><h3 class="h6 fw-bold">Upcoming approved events</h3>
+    {% for e in upcoming %}<a class="d-block border-top py-2 small" href="{% url 'events:detail' e.id %}"><strong>{{ e.start|date:"M d" }}</strong> {{ e.title }} · {{ e.organization.acronym|default:e.organization.name }}</a>{% empty %}<p class="text-muted small mb-0">None yet.</p>{% endfor %}
+</div></div>
+</div>
+{% endblock %}

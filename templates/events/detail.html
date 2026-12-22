@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading=event.title sub=event.organization.name %}
+<div class="row g-4">
+<div class="col-lg-7"><div class="card card-orgflow p-4">
+    <div class="mb-3">{% include "events/_status.html" with status=event.status %}</div>
+    <dl class="row mb-3">
+        <dt class="col-sm-4">When</dt><dd class="col-sm-8">{{ event.start|date:"M d, Y g:i A" }} – {{ event.end|date:"M d, Y g:i A" }}</dd>
+        <dt class="col-sm-4">Venue</dt><dd class="col-sm-8">{{ event.venue }}</dd>
+        <dt class="col-sm-4">Expected attendees</dt><dd class="col-sm-8">{{ event.expected_attendees }}</dd>
+        {% if is_member or is_sso or is_ssg_president %}
+        <dt class="col-sm-4">Estimated budget</dt><dd class="col-sm-8">₱{{ event.estimated_budget|floatformat:"2g" }}</dd>
+        <dt class="col-sm-4">Proposed by</dt><dd class="col-sm-8">{{ event.created_by.username|default:"—" }}</dd>
+        {% endif %}
+    </dl>
+    <p class="mb-0" style="white-space:pre-line; overflow-wrap:anywhere;">{{ event.description }}</p>
+</div></div>
+<div class="col-lg-5">
+{% if is_member or is_sso or is_ssg_president %}
+    {% if event.remarks %}<div class="card card-orgflow p-4 mb-3"><h3 class="h6 fw-bold">SSO remarks</h3><p class="mb-0" style="white-space:pre-line;">{{ event.remarks }}</p></div>{% endif %}
+    <div class="card card-orgflow p-4 mb-3"><h3 class="h6 fw-bold">Endorsements (optional)</h3>
+        <p class="mb-1 small">Adviser: {% if event.adviser_endorsed_at %}<strong>{{ event.adviser_endorsed_by.username|default:"Endorsed" }}</strong>, {{ event.adviser_endorsed_at|date:"M d" }}{% else %}not yet{% endif %}</p>
+        <p class="mb-0 small">SSG: {% if event.ssg_endorsed_at %}<strong>{{ event.ssg_endorsed_by.username|default:"Endorsed" }}</strong>, {{ event.ssg_endorsed_at|date:"M d" }}{% else %}not yet{% endif %}</p>
+    </div>
+    {% if conflicts is not None %}<div class="card card-orgflow p-4 mb-3"><h3 class="h6 fw-bold">Conflict check</h3>
+        {% if has_conflicts %}
+        <ul class="small mb-0 ps-3">
+            {% for b in conflicts.blackouts %}<li><strong>Blackout date</strong> {{ b.date|date:"M d" }}: {{ b.reason }}</li>{% endfor %}
+            {% for e in conflicts.venue %}<li><strong>Same venue</strong>: {{ e.title }} ({{ e.organization.acronym|default:e.organization.name }}, {{ e.status }})</li>{% endfor %}
+            {% for e in conflicts.same_time %}<li>Same time elsewhere: {{ e.title }} ({{ e.organization.acronym|default:e.organization.name }})</li>{% endfor %}
+        </ul>
+        {% else %}<p class="small mb-0"><i class="bi bi-check-circle-fill text-success"></i> No clashes found.</p>{% endif %}
+    </div>{% endif %}
+{% endif %}
+    <div class="d-flex flex-wrap gap-2">
+        {% if can_edit %}
+        <form method="post" action="{% url 'events:submit' event.id %}">{% csrf_token %}<button class="btn btn-org-primary btn-sm px-3 py-2">Submit to SSO</button></form>
+        <a class="btn btn-org-outline btn-sm px-3 py-2" href="{% url 'events:edit' event.id %}">Edit</a>
+        {% endif %}
+        {% if can_endorse_adviser %}<form method="post" action="{% url 'events:endorse' event.id 'adviser' %}">{% csrf_token %}<button class="btn btn-org-primary btn-sm px-3 py-2">Endorse as adviser</button></form>{% endif %}
+        {% if can_endorse_ssg %}<form method="post" action="{% url 'events:endorse' event.id 'ssg' %}">{% csrf_token %}<button class="btn btn-org-primary btn-sm px-3 py-2">Endorse as SSG</button></form>{% endif %}
+        {% if can_cancel %}<form method="post" action="{% url 'events:cancel' event.id %}" onsubmit="return confirm('Cancel this event?');">{% csrf_token %}<button class="btn btn-outline-danger rounded-pill btn-sm px-3 py-2">Cancel event</button></form>{% endif %}
+    </div>
+    {% if can_decide %}
+    <form method="post" action="{% url 'events:decide' event.id %}" class="card card-orgflow p-4 mt-3">{% csrf_token %}
+        <label class="form-label small fw-bold" for="remarks">Remarks (required to return or reject)</label>
+        <textarea class="form-control mb-3" id="remarks" name="remarks" rows="3" maxlength="2000"></textarea>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-success rounded-pill" name="action" value="approve">Approve</button>
+            <button class="btn btn-warning rounded-pill" name="action" value="revision">Return for revision</button>
+            <button class="btn btn-danger rounded-pill" name="action" value="reject">Reject</button>
+        </div>
+    </form>{% endif %}
+</div>
+</div>
+<a class="btn btn-light border rounded-pill btn-sm mt-4" href="{% url 'events:org_events' event.organization.slug %}"><i class="bi bi-arrow-left"></i> All events by this org</a>
+{% endblock %}

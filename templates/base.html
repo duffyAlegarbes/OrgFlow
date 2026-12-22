@@ -55,11 +55,16 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="{% url 'events:calendar' %}">
+                            <i class="bi bi-calendar-event text-danger"></i><span>Events</span>
+                        </a>
+                    </li>
+                    <li class="nav-item d-xl-none">
                         <a class="nav-link" href="{% url 'accounts:profile' %}">
                             <i class="bi bi-person-circle text-danger"></i><span>Profile</span>
                         </a>
                     </li>
-                    <li class="nav-item">
+                    <li class="nav-item d-xl-none">
                         <a class="nav-link" href="{% url 'accounts:settings' %}">
                             <i class="bi bi-gear text-danger"></i><span>Settings</span>
                         </a>
@@ -91,11 +96,13 @@
                             {% endif %}
                         </a>
 
+                        <a href="{% url 'accounts:settings' %}" class="nav-bell-btn d-none d-xl-inline-flex" title="Settings" aria-label="Settings"><i class="bi bi-gear-fill"></i></a>
+
                         <!-- User Identity Pill -->
-                        <span class="nav-user-pill d-none d-sm-inline-flex align-items-center gap-1" title="{{ user.profile.full_name|default:user.username }}">
+                        <a href="{% url 'accounts:profile' %}" class="nav-user-pill text-decoration-none d-none d-sm-inline-flex align-items-center gap-1" aria-label="My profile" title="{{ user.profile.full_name|default:user.username }}">
                             <i class="bi bi-person-badge-fill flex-shrink-0" style="color: var(--cit-maroon);"></i>
                             <span class="text-truncate">{{ user.profile.full_name|default:user.username }}</span>
-                        </span>
+                        </a>
 
                         <!-- Logout -->
                         <form action="{% url 'accounts:logout' %}" method="post" class="m-0 d-inline-flex">

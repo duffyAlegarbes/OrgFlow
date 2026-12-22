@@ -15,6 +15,7 @@ urlpatterns = [
     path('notifications/', include('apps.notifications.urls')),
     path('finance/', include('apps.finance.urls')),
     path('reports/', include('apps.reports.urls')),
+    path('events/', include('apps.events.urls')),
     path('', include('apps.core.urls')),
 ]
 

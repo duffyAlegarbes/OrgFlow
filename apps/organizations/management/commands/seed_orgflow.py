@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 from PIL import Image, ImageDraw, ImageFont
 
 from apps.accreditation.models import (
@@ -16,12 +17,18 @@ from apps.accreditation.models import (
     SubmittedDocument,
 )
 from apps.documents.models import Document
+from apps.events.models import Event
 from apps.finance.models import FinancialTransaction
 from apps.kpi.models import KPITarget, StudentAgenda
 from apps.notifications.models import Notification
 from apps.organizations.models import Organization, OrganizationMembership
 from apps.posts.models import PartnershipRequest, Post
 from apps.projects.models import Project, ProjectActivity
+
+COLLEGE_BY_ACRONYM = {
+    "JPSME": "CEA", "PICE": "CEA", "ACIP": "CEA", "IIEE": "CEA", "ICpEP": "CEA",
+    "PsychSoc": "CASE", "HASBO": "CNAHS", "JAHTEX": "CMBA", "JPMAP": "CMBA",
+}
 
 
 def generate_org_logo(acronym, bg_hex, accent_hex="#F2C21A"):
@@ -356,6 +363,7 @@ class Command(BaseCommand):
             mem_user = users["Member"]
 
             # Create Organization + Custom Logo
+            college = COLLEGE_BY_ACRONYM.get(acronym, "")
             org, org_created = Organization.objects.get_or_create(
                 name=spec["name"],
                 defaults={
@@ -543,6 +551,26 @@ class Command(BaseCommand):
                         "status": "Open",
                     },
                 )
+
+            # Campus events: approved and awaiting review, staggered across the month
+            event_start = (timezone.localtime() + timedelta(days=3 + 2 * idx)).replace(hour=13, minute=0, second=0, microsecond=0)
+            Event.objects.get_or_create(
+                organization=org,
+                title=f"{acronym} General Assembly",
+                defaults={
+                    "description": f"Semester general assembly of {spec['name']}.",
+                    "venue": "CIT-U Gymnasium" if idx % 2 else "CIT-U Auditorium",
+                    "start": event_start,
+                    "end": event_start + timedelta(hours=3),
+                    "expected_attendees": 80,
+                    "status": Event.SUBMITTED if idx % 3 == 2 else Event.APPROVED,
+                    "created_by": pres_user,
+                },
+            )
+
+            if college and not org.college:
+                org.college = college
+                org.save(update_fields=["college"])
 
             # Seed Notifications for President & Member
             if not Notification.objects.filter(recipient=pres_user).exists():

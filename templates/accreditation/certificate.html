@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Certificate: {{ org.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 d-print-none">
+    <a class="btn btn-light border rounded-pill btn-sm" href="{% url 'accreditation:org_status' org.slug %}"><i class="bi bi-arrow-left"></i> Back</a>
+    <button class="btn btn-org-primary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Print or save as PDF</button>
+</div>
+<div class="cit-certificate">
+    <p class="small text-uppercase fw-bold mb-4">Student Success Office</p>
+    <h1>Certificate of Recognition</h1>
+    <p>This certifies that</p>
+    <p class="cert-name">{{ org.name }}</p>
+    <p>has met the requirements of the<br><strong>{{ submission.cycle.title }}</strong><br>and is a recognized student organization for Academic Year <strong>{{ submission.cycle.academic_year }}</strong>.</p>
+    {% if approved_at %}<p>Approved {{ approved_at|date:"F d, Y" }}</p>{% endif %}
+    <div class="cert-sign"><span>{{ submission.reviewed_by.profile.full_name|default:"" }}</span>Student Success Office</div>
+    <p class="small mb-0">Reference no. {{ submission.cycle.academic_year }}-{{ submission.id|stringformat:"05d" }}</p>
+</div>
+{% endblock %}

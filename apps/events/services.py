@@ -8,8 +8,9 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.notifications.services import notify_many, notify_org_officers, notify_sso
+from apps.notifications.services import broadcast, notify_many, notify_org_officers, notify_sso
 from apps.organizations.models import Organization
+from apps.organizations.services import audience
 
 from .models import BlackoutDate, Event
 
@@ -90,6 +91,11 @@ def decide(event, reviewer, action, remarks):
     event.save()
     notify_org_officers(event.organization, f"SSO set your event '{event.title}' to {event.status}." +
                         (f" Remarks: {remarks}" if remarks else ""), notification_type="Event", link=_link(event))
+    if event.status == Event.APPROVED and event.is_public:
+        officers = event.organization.memberships.filter(status="Active", role__in=["President", "Officer", "Adviser"])
+        when = timezone.localtime(event.start)
+        broadcast(audience(event.organization).exclude(pk__in=officers.values("user")),
+                  f"New event: {event.title} on {when:%b %d}, {event.venue}.", notification_type="Event", link=_link(event))
 
 
 def cancel(event, user):

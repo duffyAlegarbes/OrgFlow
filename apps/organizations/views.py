@@ -12,7 +12,7 @@ from apps.notifications.services import notify, notify_org_officers
 
 from . import services
 from .forms import OrganizationForm
-from .models import Organization, OrganizationMembership
+from .models import Organization, OrganizationFollow, OrganizationMembership
 from .permissions import is_sso, sso_required
 
 
@@ -77,6 +77,7 @@ def org_detail_view(request, slug):
         "active_members": active_members,
         "member_count": member_count,
         "roster_visible": roster_visible,
+        "is_following": not membership and org.followers.filter(user=request.user).exists(),
         "is_officer": is_officer,
         "is_president": is_president,
         "pending_count": pending_count,
@@ -313,3 +314,17 @@ def sso_registrations_view(request):
         "active": Organization.objects.filter(status="Active").order_by("-is_student_government", "name"),
         "rejected": Organization.objects.filter(status="Rejected").order_by("-updated_at")[:20],
     })
+
+
+@login_required
+@require_POST
+def org_follow_view(request, slug):
+    """Toggle following an active organization."""
+    org = get_object_or_404(Organization, slug=slug, status="Active")
+    follow, created = OrganizationFollow.objects.get_or_create(user=request.user, organization=org)
+    if created:
+        messages.success(request, f"You now follow {org.name}. Its announcements and events will appear in your notifications.")
+    else:
+        follow.delete()
+        messages.info(request, f"You unfollowed {org.name}.")
+    return redirect("organizations:detail", slug=org.slug)

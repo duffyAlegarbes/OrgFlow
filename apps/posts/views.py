@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.notifications.services import broadcast
 from apps.organizations.models import Organization, OrganizationMembership
 from apps.organizations.permissions import OFFICER_ROLES, get_membership, is_officer, is_president, is_sso
+from apps.organizations.services import audience
 
 from .forms import PostEditForm, PostForm
 from .models import PartnershipRequest, Post
@@ -20,16 +21,14 @@ def _can_manage_post(user, post):
 
 
 def _announce(post):
-    """Org announcements reach the org's members; verified SSG announcements reach everyone."""
+    """Org announcements reach the org's members and followers; verified SSG announcements reach everyone."""
     from django.contrib.auth.models import User
 
     org = post.organization
     if org.is_student_government:
         recipients = User.objects.filter(is_active=True).exclude(id=post.author_id)
     else:
-        recipients = User.objects.filter(
-            memberships__organization=org, memberships__status="Active", is_active=True
-        ).exclude(id=post.author_id)
+        recipients = audience(org).exclude(id=post.author_id)
     broadcast(recipients, f"{org.acronym or org.name} announcement: {post.title}", link=f"/posts/?org={org.slug}")
 
 

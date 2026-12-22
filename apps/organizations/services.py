@@ -1,6 +1,8 @@
 """Membership and organization-lifecycle rules."""
 
+from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.notifications.services import notify, notify_org_officers, notify_sso
@@ -69,3 +71,10 @@ def set_student_government(org, verified):
     org.is_student_government = verified
     org.save(update_fields=["is_student_government", "updated_at"])
     return org
+
+
+def audience(org):
+    """Active members and followers of `org`, without duplicates."""
+    return User.objects.filter(
+        Q(pk__in=org.memberships.filter(status="Active").values("user")) | Q(pk__in=org.followers.values("user")), is_active=True
+    )

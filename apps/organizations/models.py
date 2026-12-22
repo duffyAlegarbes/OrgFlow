@@ -130,3 +130,17 @@ class OfficerTerm(models.Model):
 
     def __str__(self):
         return f"{self.organization} {self.role} {self.academic_year}"
+
+
+class OrganizationFollow(models.Model):
+    """Lets a student receive an organization's announcements and events without joining."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="followed_orgs")
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="followers")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "organization"], name="unique_org_follow")]
+
+    def __str__(self):
+        return f"{self.user} follows {self.organization}"

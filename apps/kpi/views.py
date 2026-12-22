@@ -2,9 +2,13 @@ from collections import defaultdict
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.core.audit import audit
+from apps.documents.models import Document
 from apps.organizations.models import Organization
 from apps.organizations.permissions import org_access, sso_required
 
@@ -20,7 +24,7 @@ def kpi_dashboard_view(request, org_slug):
 
     agendas = list(StudentAgenda.objects.all().order_by("-academic_year", "title"))
     by_agenda = defaultdict(list)
-    for target in KPITarget.objects.filter(organization=org):
+    for target in KPITarget.objects.filter(organization=org).select_related("evidence", "confirmed_by"):
         by_agenda[target.agenda_id].append(target)
 
     agenda_data, total_targets, total_pct = [], 0, 0
@@ -35,6 +39,8 @@ def kpi_dashboard_view(request, org_slug):
         "org": org,
         **access,
         "agenda_data": agenda_data,
+        "documents": Document.objects.filter(organization=org).order_by("-uploaded_at") if access["is_officer"] else [],
+        "can_confirm": access["is_sso"] and not access["is_officer"],
         "total_targets": total_targets,
         "overall_progress": int(total_pct / len(agendas)) if agendas else 0,
     })
@@ -74,13 +80,38 @@ def kpi_target_update_view(request, target_id):
     if not org_access(request.user, org)["is_officer"]:
         messages.error(request, "Only officers can update progress records.")
         return redirect("kpi:dashboard", org_slug=org.slug)
-    form = KPIProgressForm(request.POST)
+    form = KPIProgressForm(request.POST, organization=org)
     if not form.is_valid():
         messages.error(request, form.first_error())
         return redirect("kpi:dashboard", org_slug=org.slug)
     target.achieved_value = form.cleaned_data["achieved_value"]
-    target.save(update_fields=["achieved_value"])
+    target.evidence = form.cleaned_data["evidence"]
+    target.updated_at = timezone.now()
+    target.confirmed_by = target.confirmed_at = None  # a new result needs a new check
+    target.save(update_fields=["achieved_value", "evidence", "updated_at", "confirmed_by", "confirmed_at"])
+    audit(request, "kpi.update", target.metric_name, organization=org, achieved=target.achieved_value)
     messages.success(request, f"Updated progress for '{target.metric_name}' to {target.achieved_value}!")
+    return redirect("kpi:dashboard", org_slug=org.slug)
+
+
+@sso_required
+@require_POST
+def kpi_target_confirm_view(request, target_id):
+    """SSO confirms a result after checking its evidence."""
+    target = get_object_or_404(KPITarget.objects.select_related("organization"), id=target_id)
+    org = target.organization
+    if org_access(request.user, org)["is_officer"]:
+        raise PermissionDenied  # no confirming your own organization's numbers
+    form = KPIProgressForm(request.POST, organization=org)
+    # Matching the value the reviewer saw stops a result that changed meanwhile from being confirmed.
+    confirmed = form.is_valid() and form.cleaned_data["evidence"] and KPITarget.objects.filter(
+        pk=target.pk, achieved_value=form.cleaned_data["achieved_value"], evidence=form.cleaned_data["evidence"], confirmed_at__isnull=True,
+    ).update(confirmed_by=request.user, confirmed_at=timezone.now())
+    if confirmed:
+        audit(request, "kpi.confirm", target.metric_name, organization=org, achieved=target.achieved_value)
+        messages.success(request, f"Confirmed '{target.metric_name}'.")
+    else:
+        messages.error(request, "Not confirmed. The result changed or has no evidence, so check it again.")
     return redirect("kpi:dashboard", org_slug=org.slug)
 
 

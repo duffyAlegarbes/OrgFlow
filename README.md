@@ -71,6 +71,9 @@ On Supabase, `migrate` also turns on row level security for every table, because
 otherwise read them. Django is not affected: it connects as the table owner. `manage.py` uses whatever `DATABASE_URL`
 is in `.env`, so point it at a local SQLite file while developing.
 
+Schedule these once a day (cron or Task Scheduler): `python manage.py send_accreditation_reminders` and
+`python manage.py send_task_reminders`. Running one twice in a day sends its reminders twice.
+
 ### Upgrading an existing database from OrgFlow 1.x
 
 The `login`, `register`, `profile`, `user_settings` and `home` apps were merged into `accounts` and `core`

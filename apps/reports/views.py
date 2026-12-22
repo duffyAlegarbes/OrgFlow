@@ -106,10 +106,11 @@ def export_kpi_csv(request, org_slug):
     audit(request, "export.kpi", org.name, organization=org)
     return csv_response(
         f"{org.slug}-kpi",
-        ["Agenda", "Academic year", "Metric", "Target", "Achieved", "Progress %"],
+        ["Agenda", "Academic year", "Metric", "Target", "Achieved", "Progress %", "Evidence", "Confirmed by SSO"],
         (
             [t.agenda.title, t.agenda.academic_year, t.metric_name, t.target_value, t.achieved_value,
-             round(min(t.achieved_value / t.target_value, 1) * 100) if t.target_value else ""]
+             round(min(t.achieved_value / t.target_value, 1) * 100) if t.target_value else "",
+             "Yes" if t.evidence_id else "", "Yes" if t.confirmed_at else ""]
             for t in targets
         ),
     )

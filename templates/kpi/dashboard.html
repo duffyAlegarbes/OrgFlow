@@ -67,7 +67,7 @@
         <div class="card card-orgflow p-4 h-100">
             <span class="text-muted small fw-bold text-uppercase d-block mb-1">Visible to the Student Success Office</span>
             <p class="text-muted small mb-0">
-                The SSO sees each organization's KPI progress in its analytics when reviewing accreditation. Keep achieved values current and keep evidence in your Documents.
+                The SSO sees each organization's KPI progress in its analytics when reviewing accreditation. Keep achieved values current and attach a file from your Documents so the SSO can confirm them.
             </p>
         </div>
     </div>
@@ -104,7 +104,13 @@
                     <tbody>
                         {% for t in item.targets %}
                             <tr>
-                                <td class="fw-bold text-dark">{{ t.metric_name }}</td>
+                                <td class="fw-bold text-dark">{{ t.metric_name }}
+                                    <div class="small fw-normal text-muted">
+                                        {% if t.confirmed_at %}<span class="text-success fw-bold"><i class="bi bi-patch-check-fill"></i> Confirmed by SSO</span>{% elif t.evidence %}Evidence attached, not yet confirmed{% else %}No evidence yet{% endif %}{% if t.updated_at %} · {{ t.updated_at|date:"M d, Y" }}{% endif %}
+                                        {% if t.evidence and is_member or t.evidence and is_sso %}<a class="d-block" href="{% url 'documents:download' t.evidence_id %}?inline=1" target="_blank" rel="noopener">{{ t.evidence.title }}</a>{% endif %}
+                                    </div>
+                                    {% if can_confirm and t.evidence and not t.confirmed_at %}<form method="post" action="{% url 'kpi:confirm' target_id=t.id %}" class="mt-1">{% csrf_token %}<input type="hidden" name="achieved_value" value="{{ t.achieved_value }}"><input type="hidden" name="evidence" value="{{ t.evidence_id }}"><button class="btn btn-org-outline btn-sm">Confirm result</button></form>{% endif %}
+                                </td>
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
                                         <div class="progress flex-grow-1" style="height: 8px; border-radius: 999px;">
@@ -140,6 +146,11 @@
                                                                 <label class="form-label small fw-bold text-dark">Total Achieved to Date</label>
                                                                 <input type="number" step="0.01" name="achieved_value" class="form-control cit-input" value="{{ t.achieved_value }}" required>
                                                                 <small class="text-muted">Enter the verified count or output from your recent activities.</small>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label small fw-bold text-dark" for="kpiEvidence{{ t.id }}">Evidence from your Documents</label>
+                                                                <select class="form-select" id="kpiEvidence{{ t.id }}" name="evidence"><option value="">None yet</option>{% for d in documents %}<option value="{{ d.id }}" {% if d.id == t.evidence_id %}selected{% endif %}>{{ d.title }}</option>{% endfor %}</select>
+                                                                <small class="text-muted">SSO can confirm a result only when it has evidence. Saving a new result clears an earlier confirmation.</small>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer bg-light py-2">

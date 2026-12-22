@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Petitions{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Petitions" sub="Ask the student government and SSO for a change, and sign what you support." icon="bi-pencil-square" %}
+<a class="btn btn-org-primary btn-sm mb-4" href="{% url 'petitions:create' %}"><i class="bi bi-plus-lg"></i> Start a petition</a>
+{% if is_reviewer %}
+<h3 class="h6 fw-bold">Waiting for review</h3>
+<div class="row g-3 mb-4">{% for p in pending %}{% include "petitions/_card.html" %}{% empty %}<p class="text-muted small">Nothing to review.</p>{% endfor %}</div>
+{% endif %}
+{% if mine %}
+<h3 class="h6 fw-bold">Yours, not public</h3>
+<div class="row g-3 mb-4">{% for p in mine %}{% include "petitions/_card.html" %}{% endfor %}</div>
+{% endif %}
+<h3 class="h6 fw-bold">Campus petitions</h3>
+<div class="row g-3">{% for p in page_obj %}{% include "petitions/_card.html" %}{% empty %}<p class="text-muted">No petitions yet.</p>{% endfor %}</div>
+{% if page_obj.has_other_pages %}<nav class="d-flex justify-content-between mt-4" aria-label="Petition pages">
+    {% if page_obj.has_previous %}<a class="btn btn-light border btn-sm rounded-pill" href="?page={{ page_obj.previous_page_number }}">Newer</a>{% else %}<span></span>{% endif %}
+    {% if page_obj.has_next %}<a class="btn btn-light border btn-sm rounded-pill" href="?page={{ page_obj.next_page_number }}">Older</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

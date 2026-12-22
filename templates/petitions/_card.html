@@ -1,0 +1,4 @@
+<div class="col-md-6"><a class="card card-orgflow p-3 h-100 text-decoration-none" href="{% url 'petitions:detail' p.id %}">
+    <span class="fw-bold text-dark" style="overflow-wrap:anywhere;">{{ p.title }}</span>
+    <span class="small text-muted">{% if p.status == 'Open' or p.status == 'Answered' %}{{ p.signature_count }} of {{ p.goal }} signatures · {% endif %}{% if p.status == 'Open' %}{% if p.accepts_signatures %}until {{ p.closes_on|date:"M d" }}{% else %}signing ended{% endif %}{% elif p.status == 'Pending' %}waiting for review{% else %}{{ p.status|lower }}{% endif %}</span>
+</a></div>

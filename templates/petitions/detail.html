@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ petition.title }}{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading=petition.title sub="Student petition" icon="bi-pencil-square" %}
+<div class="row g-4">
+<div class="col-lg-8">
+    <div class="card card-orgflow p-4">
+        <p class="small text-muted">By {{ petition.created_by.profile.full_name|default:petition.created_by.username|default:"a former student" }} · {{ petition.created_at|date:"M d, Y" }}</p>
+        <p class="mb-0" style="white-space:pre-line; overflow-wrap:anywhere;">{{ petition.body }}</p>
+    </div>
+    {% if petition.response %}<div class="card card-orgflow p-4 mt-3">
+        <h3 class="h6 fw-bold">{% if petition.status == 'Declined' %}Why it was declined{% else %}Official answer{% endif %}</h3>
+        <p class="mb-1" style="white-space:pre-line; overflow-wrap:anywhere;">{{ petition.response }}</p>
+        <p class="small text-muted mb-0">{{ petition.responded_at|date:"M d, Y" }}</p>
+    </div>{% endif %}
+</div>
+<div class="col-lg-4">
+    <div class="card card-orgflow p-4">
+        {% if petition.status == 'Pending' %}<p class="mb-0">Waiting for review. It is not public yet.</p>
+        {% elif petition.status == 'Declined' %}<p class="mb-0">Declined. It was not made public.</p>
+        {% else %}
+        <p class="mb-1"><span class="h4 fw-bold">{{ count }}</span> of {{ petition.goal }} signatures</p>
+        <div class="progress mb-2" role="progressbar" aria-label="Signatures" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ percent }}%; background-color:#801D1D;"></div></div>
+        <p class="small text-muted">{% if petition.accepts_signatures %}Open until {{ petition.closes_on|date:"M d, Y" }}.{% else %}Signing has ended.{% endif %} Only the student government and SSO can see who signed.</p>
+        {% if petition.accepts_signatures %}<form method="post" action="{% url 'petitions:sign' petition.id %}">{% csrf_token %}
+            {% if signed %}<p class="small fw-bold text-success mb-2"><i class="bi bi-check-circle-fill"></i> You signed this.</p><button class="btn btn-light border rounded-pill btn-sm" name="action" value="withdraw">Remove my signature</button>
+            {% else %}<button class="btn btn-org-primary w-100" name="action" value="sign">Sign this petition</button>{% endif %}
+        </form>{% endif %}
+        {% endif %}
+        {% if is_reviewer %}<a class="btn btn-org-outline btn-sm mt-3" href="{% url 'petitions:csv' petition.id %}"><i class="bi bi-filetype-csv"></i> Signers (CSV)</a>{% endif %}
+    </div>
+    {% if can_review and petition.status == 'Pending' or can_review and petition.status == 'Open' %}<form method="post" action="{% url 'petitions:review' petition.id %}" class="card card-orgflow p-4 mt-3">{% csrf_token %}
+        <label class="form-label small fw-bold" for="petitionResponse">{% if petition.status == 'Pending' %}Reason (needed to decline){% else %}Official answer{% endif %}</label>
+        <textarea class="form-control mb-3" id="petitionResponse" name="response" rows="4" maxlength="5000"></textarea>
+        <div class="d-flex flex-wrap gap-2">{% if petition.status == 'Pending' %}<button class="btn btn-org-primary btn-sm" name="action" value="publish">Open for signatures</button><button class="btn btn-outline-danger btn-sm rounded-pill" name="action" value="decline">Decline</button>
+        {% else %}<button class="btn btn-org-primary btn-sm" name="action" value="answer" onclick="return confirm('Post this answer and close the petition?');">Post answer and close</button>{% endif %}</div>
+    </form>{% endif %}
+</div></div>
+<a class="btn btn-light border rounded-pill btn-sm mt-3" href="{% url 'petitions:list' %}"><i class="bi bi-arrow-left"></i> All petitions</a>
+{% endblock %}

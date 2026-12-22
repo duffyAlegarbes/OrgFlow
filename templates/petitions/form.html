@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Start a petition{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Start a petition" sub="The student government or SSO reviews it before it opens for signatures. Your name is shown as the author." icon="bi-pencil-square" %}
+<form method="post" class="card card-orgflow p-4 mx-auto" style="max-width:680px;" novalidate>{% csrf_token %}
+    {% include "surveys/_fields.html" %}
+    <div class="d-flex gap-2"><button class="btn btn-org-primary">Send for review</button><a class="btn btn-light border rounded-pill" href="{% url 'petitions:list' %}">Cancel</a></div>
+</form>
+{% endblock %}

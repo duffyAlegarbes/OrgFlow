@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
+from django.db import connection
 from django.utils import timezone
 from PIL import Image, ImageDraw, ImageFont
 
@@ -82,13 +83,16 @@ class Command(BaseCommand):
     help = "Seeds all 9 CIT-U student organizations, mock officers, logos, projects, finance, KPIs, accreditation, and posts."
 
     def add_arguments(self, parser):
-        parser.add_argument("--force", action="store_true", help="Allow seeding when DEBUG is False (never on production).")
+        parser.add_argument("--force", action="store_true", help="Allow seeding when DEBUG is False or the database is remote (never on production).")
         parser.add_argument("--password", default=os.environ.get("SEED_PASSWORD", ""),
                             help="Password for all demo accounts (or set SEED_PASSWORD).")
 
     def handle(self, *args, **options):
         if not settings.DEBUG and not options["force"]:
             raise CommandError("Refusing to seed demo data with DEBUG=False. Use --force only on a non-production database.")
+        host = connection.settings_dict.get("HOST") or ""
+        if host not in ("", "localhost", "127.0.0.1", "::1") and not options["force"]:
+            raise CommandError("Refusing to seed demo data into a remote database. Point DATABASE_URL at a local one, or use --force.")
         seed_password = options["password"] or ("OrgFlowPass2026!" if settings.DEBUG else "")
         if not seed_password:
             raise CommandError("Provide --password or SEED_PASSWORD when seeding outside DEBUG.")

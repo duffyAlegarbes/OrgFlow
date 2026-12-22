@@ -39,3 +39,25 @@ class PartnershipRequest(models.Model):
 
     def __str__(self):
         return f"Partnership: {self.post.title} ({self.status})"
+
+
+class PartnershipOffer(models.Model):
+    """An organization's reply to another organization's partnership request."""
+
+    PENDING, ACCEPTED, DECLINED = "Pending", "Accepted", "Declined"
+    STATUS_CHOICES = [(s, s) for s in (PENDING, ACCEPTED, DECLINED)]
+
+    request = models.ForeignKey(PartnershipRequest, on_delete=models.CASCADE, related_name="offers")
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="partnership_offers")
+    message = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=PENDING)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    responded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["request", "organization"], name="unique_partnership_offer")]
+
+    def __str__(self):
+        return f"{self.organization} -> {self.request.post.title} ({self.status})"

@@ -21,3 +21,8 @@ class PostEditForm(BaseForm):
     content = forms.CharField(max_length=10000)
     target_category = forms.CharField(max_length=50, required=False)
     partnership_status = forms.ChoiceField(choices=PartnershipRequest.STATUS_CHOICES, required=False)
+
+
+class PartnershipOfferForm(BaseForm):
+    organization_id = forms.IntegerField(min_value=1, label="Organization")
+    message = forms.CharField(max_length=2000, label="Message")

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Partnership: {{ post.title }}{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading=post.title sub=owner.name icon="bi-people" %}
+<div class="row g-4">
+<div class="col-lg-6"><div class="card card-orgflow p-4">
+    <p class="small mb-2"><strong>Looking for:</strong> {{ partnership.target_category }} · <strong>{{ partnership.get_status_display }}</strong></p>
+    <p style="white-space:pre-line; overflow-wrap:anywhere;">{{ post.content }}</p>
+    {% if owner.contact_email %}<a class="small" href="mailto:{{ owner.contact_email }}?subject={{ 'Partnership: '|add:post.title|urlencode }}"><i class="bi bi-envelope"></i> Email {{ owner.acronym|default:owner.name }}</a>{% endif %}
+</div></div>
+<div class="col-lg-6">
+    {% if partnership.status == 'Open' and available_orgs %}
+    <form method="post" class="card card-orgflow p-4 mb-3">{% csrf_token %}
+        <h3 class="h6 fw-bold">Send an offer</h3>
+        <label class="form-label small fw-bold" for="orgSel">On behalf of</label>
+        <select id="orgSel" name="organization_id" class="form-select mb-3">{% for o in available_orgs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+        <label class="form-label small fw-bold" for="offerMsg">How you'd like to collaborate</label>
+        <textarea id="offerMsg" name="message" class="form-control mb-3" rows="4" maxlength="2000" required></textarea>
+        <button class="btn btn-org-primary align-self-start">Send offer</button>
+    </form>
+    {% endif %}
+    <div class="card card-orgflow p-4"><h3 class="h6 fw-bold">{% if can_respond %}Offers received{% else %}Offers{% endif %}</h3>
+    {% for o in offers %}<div class="border-top py-3">
+        <div class="d-flex justify-content-between gap-2"><strong>{{ o.organization.name }}</strong>
+            <span class="badge align-self-start {% if o.status == 'Accepted' %}bg-success{% elif o.status == 'Declined' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ o.status }}</span></div>
+        <p class="small mb-2" style="white-space:pre-line; overflow-wrap:anywhere;">{{ o.message }}</p>
+        {% if can_respond and o.status == 'Pending' %}<form method="post" action="{% url 'posts:partnership_respond' o.id %}" class="d-flex gap-2">{% csrf_token %}
+            <button class="btn btn-success btn-sm rounded-pill" name="action" value="accept">Accept</button>
+            <button class="btn btn-outline-secondary btn-sm rounded-pill" name="action" value="decline">Decline</button></form>{% endif %}
+    </div>{% empty %}<p class="text-muted small mb-0">{% if can_respond %}No offers yet.{% else %}Only officers of the two organizations can see offers.{% endif %}</p>{% endfor %}
+    </div>
+</div>
+</div>
+<a class="btn btn-light border rounded-pill btn-sm mt-4" href="{% url 'posts:feed' %}"><i class="bi bi-arrow-left"></i> Campus feed</a>
+{% endblock %}

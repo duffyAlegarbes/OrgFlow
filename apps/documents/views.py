@@ -1,15 +1,14 @@
-import mimetypes
-import os
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.core.audit import audit
+from apps.core.files import private_file_response
 from apps.core.validators import validate_document_file
 from apps.organizations.models import Organization
 from apps.organizations.permissions import get_membership, is_president, is_sso, org_access
@@ -64,19 +63,7 @@ def document_download_view(request, doc_id):
         raise Http404("Document not found")
     if not can_view_document(request.user, doc):
         raise Http404("Document not found")
-    try:
-        handle = doc.file.open("rb")
-    except (FileNotFoundError, ValueError):
-        raise Http404("File missing from storage")
-    ext = os.path.splitext(doc.file.name)[1].lower()
-    filename = f"{doc.title}{ext}".replace('"', "")
-    content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-    inline = request.GET.get("inline") == "1" and ext in (".pdf", ".png", ".jpg", ".jpeg")
-    response = FileResponse(handle, as_attachment=not inline, filename=filename, content_type=content_type)
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
-    response["Cache-Control"] = "private, no-store"
-    return response
+    return private_file_response(doc.file, doc.title, inline=request.GET.get("inline") == "1")
 
 
 @login_required

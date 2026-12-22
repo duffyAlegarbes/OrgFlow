@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Request Budget{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Budget request" sub=org.name icon="bi-cash-coin" %}
+<form method="post" class="card card-orgflow p-4 mx-auto" style="max-width:720px;" novalidate>{% csrf_token %}
+    {% for field in form %}<div class="mb-3"><label class="form-label small fw-bold" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+    {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}</div>{% endfor %}
+    <div class="d-flex gap-2"><button class="btn btn-org-primary">Send to SSO</button>
+    <a class="btn btn-light border rounded-pill" href="{% url 'finance:budgets' org.slug %}">Cancel</a></div>
+</form>
+{% endblock %}

@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models import Q, Sum
 
 from apps.core.models import SoftDeleteModel, SoftDeleteQuerySet
+from apps.core.validators import receipt_upload_to
+from apps.events.models import Event
 from apps.organizations.models import Organization
 from apps.projects.models import Project
 
@@ -62,3 +64,50 @@ class FinancialTransaction(SoftDeleteModel):
 
     def __str__(self):
         return f"[{self.transaction_type}] {self.title} - ₱{self.amount}"
+
+
+class BudgetRequest(models.Model):
+    """Submitted -> Approved -> Liquidating -> Closed, with returns for revision on both legs."""
+
+    SUBMITTED, REVISION, REJECTED, APPROVED, LIQUIDATING, CLOSED = (
+        "Submitted", "Requires Revision", "Rejected", "Approved", "Liquidation Submitted", "Closed",
+    )
+    STATUS_CHOICES = [(s, s) for s in (SUBMITTED, REVISION, REJECTED, APPROVED, LIQUIDATING, CLOSED)]
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="budget_requests")
+    event = models.ForeignKey(Event, on_delete=models.SET_NULL, null=True, blank=True, related_name="budget_requests")
+    title = models.CharField(max_length=200)
+    purpose = models.TextField()
+    amount_requested = models.DecimalField(max_digits=12, decimal_places=2)
+    amount_approved = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    status = models.CharField(max_length=25, choices=STATUS_CHOICES, default=SUBMITTED)
+    remarks = models.TextField(blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["status", "created_at"])]
+
+    def __str__(self):
+        return f"{self.title} ({self.organization})"
+
+    def spent(self):
+        return self.items.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+
+
+class LiquidationItem(models.Model):
+    budget = models.ForeignKey(BudgetRequest, on_delete=models.CASCADE, related_name="items")
+    description = models.CharField(max_length=200)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    spent_on = models.DateField()
+    receipt = models.FileField(upload_to=receipt_upload_to)
+    added_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        ordering = ["spent_on", "id"]
+
+    def __str__(self):
+        return f"{self.description}: ₱{self.amount}"

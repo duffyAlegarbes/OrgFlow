@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Budget Requests{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Budget Requests" sub=org.name icon="bi-cash-coin" %}
+<div class="d-flex gap-2 flex-wrap mb-3">
+    {% if is_officer and org.status == 'Active' %}<a class="btn btn-org-primary btn-sm px-3 py-2" href="{% url 'finance:budget_create' org.slug %}"><i class="bi bi-plus-circle-fill"></i> Request budget</a>{% endif %}
+    <a class="btn btn-light border rounded-pill btn-sm px-3 py-2" href="{% url 'finance:ledger' org.slug %}"><i class="bi bi-arrow-left"></i> Ledger</a>
+</div>
+<div class="card card-orgflow">{% include "finance/_budget_table.html" with empty="No budget requests yet." %}</div>
+{% endblock %}

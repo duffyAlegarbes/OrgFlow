@@ -117,6 +117,11 @@
             <i class="bi bi-ui-checks text-danger"></i>Surveys
         </a>
         {% endif %}
+        {% if is_officer and org.is_student_government %}
+        <a href="{% url 'reports:sso_analytics' %}" class="cit-workspace-pill">
+            <i class="bi bi-bar-chart-fill text-danger"></i>Campus Analytics
+        </a>
+        {% endif %}
         <a href="{% url 'documents:list' org_slug=org.slug %}" class="cit-workspace-pill">
             <i class="bi bi-folder2-open text-danger"></i>Documents Repository
         </a>

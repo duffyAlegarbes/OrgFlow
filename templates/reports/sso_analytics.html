@@ -27,17 +27,19 @@
 <div class="cit-hero-banner p-4 mb-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
-            <span class="badge cit-pill-maroon px-3 py-1 mb-2"><i class="bi bi-shield-lock-fill me-1 text-warning"></i>STUDENT SUCCESS OFFICE</span>
+            <span class="badge cit-pill-maroon px-3 py-1 mb-2"><i class="bi bi-shield-lock-fill me-1 text-warning"></i>{% if can_review %}STUDENT SUCCESS OFFICE{% else %}CAMPUS OVERSIGHT, READ ONLY{% endif %}</span>
             <h2 class="fw-bold mb-1" style="color:#2D1212;"><i class="bi bi-graph-up-arrow me-2" style="color:#801D1D;"></i>Organization Analytics</h2>
-            <p class="mb-0 small fw-medium" style="color:#4A3728;">Accreditation progress, organization health and finances across all active organizations.</p>
+            <p class="mb-0 small fw-medium" style="color:#4A3728;">Accreditation progress and organization health{% if show_finance %}, with finances,{% endif %} across all active organizations.</p>
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <a href="{% url 'reports:export_orgs' %}{% if cycle %}?cycle={{ cycle.id }}{% endif %}" class="btn btn-org-primary btn-sm px-3 py-2">
                 <i class="bi bi-filetype-csv"></i><span>Export CSV</span>
             </a>
+            {% if can_review %}
             <a href="{% url 'accreditation:sso_dashboard' %}{% if cycle %}?cycle={{ cycle.id }}{% endif %}" class="btn btn-org-outline btn-sm bg-white px-3 py-2">
                 <i class="bi bi-shield-check"></i><span>Review Desk</span>
             </a>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -121,13 +123,13 @@
 <div class="card card-orgflow mb-4">
     <div class="p-4 pb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h3 class="h6 fw-bold mb-0">All active organizations</h3>
-        <span class="small text-muted">Combined balance ₱{{ summary.total_balance|floatformat:"2g" }}</span>
+        {% if show_finance %}<span class="small text-muted">Combined balance ₱{{ summary.total_balance|floatformat:"2g" }}</span>{% endif %}
     </div>
     <div class="table-responsive">
         <table class="table align-middle mb-0 table-stack">
             <thead><tr>
                 <th>Organization</th><th>College</th><th class="text-end">Members</th><th>Accreditation</th>
-                <th>KPI progress</th><th class="text-end">Balance</th>
+                <th>KPI progress</th>{% if show_finance %}<th class="text-end">Balance</th>{% endif %}
             </tr></thead>
             <tbody>
             {% for r in rows %}
@@ -136,9 +138,9 @@
                 <td>{{ r.org.get_college_display|default:"—" }}</td>
                 <td class="text-end">{{ r.members }}</td>
                 <td>
-                    {% if r.submission %}<a href="{% url 'accreditation:sso_review' r.submission.id %}" class="text-decoration-none">{% endif %}
+                    {% if r.submission and can_review %}<a href="{% url 'accreditation:sso_review' r.submission.id %}" class="text-decoration-none">{% endif %}
                     <span class="badge rounded-pill px-3 py-1 {% if r.accreditation == 'Approved' %}bg-success{% elif r.accreditation == 'Requires Revision' %}cit-pill-gold{% elif r.accreditation == 'Submitted' or r.accreditation == 'Under Review' %}bg-info text-dark{% elif r.accreditation == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">{{ r.accreditation }}</span>
-                    {% if r.submission %}</a>{% endif %}
+                    {% if r.submission and can_review %}</a>{% endif %}
                 </td>
                 <td style="min-width: 140px;">
                     {% if r.kpi_pct is not None %}
@@ -148,7 +150,7 @@
                     </div>
                     {% else %}<span class="text-muted small">No targets</span>{% endif %}
                 </td>
-                <td class="text-end {% if r.balance < 0 %}text-danger fw-semibold{% endif %}">₱{{ r.balance|floatformat:"2g" }}</td>
+                {% if show_finance %}<td class="text-end {% if r.balance < 0 %}text-danger fw-semibold{% endif %}">₱{{ r.balance|floatformat:"2g" }}</td>{% endif %}
             </tr>
             {% empty %}
             <tr><td colspan="6" class="text-center text-muted py-4">No active organizations.</td></tr>

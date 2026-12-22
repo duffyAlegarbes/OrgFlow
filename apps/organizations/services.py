@@ -32,6 +32,24 @@ def set_role(membership, new_role):
     return membership
 
 
+@transaction.atomic
+def hand_over(president, successor, *, retire_officers):
+    """Year-end turnover: `successor` becomes President and `president` a member, optionally with all other officers."""
+    org = president.organization
+    set_role(successor, "President")
+    outgoing = [president]
+    if retire_officers:
+        outgoing += org.memberships.filter(status="Active", role__in=OFFICER_ROLES).exclude(pk__in=[president.pk, successor.pk])
+    for membership in outgoing:
+        set_role(membership, "Member")
+    link = f"/organizations/{org.slug}/"
+    notify(successor.user, f"You are now President of {org.name}.", notification_type="Membership", link=link)
+    for membership in outgoing[1:]:
+        notify(membership.user, f"Your officer term in {org.name} has ended. You are still a member.",
+               notification_type="Membership", link=link)
+    return outgoing
+
+
 def end_terms(user, organization):
     OfficerTerm.objects.filter(user=user, organization=organization, ended_at__isnull=True).update(ended_at=timezone.now())
 

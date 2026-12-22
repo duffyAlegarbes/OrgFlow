@@ -237,6 +237,16 @@ def manage_members_view(request, slug):
                        notification_type="Membership", link=f"/organizations/{org.slug}/")
                 messages.success(request, f"Updated {target.user.username}'s role to {new_role}.")
 
+        elif action == "hand_over" and is_president:
+            if is_self or target.status != "Active" or target.role == "Adviser":
+                messages.error(request, "Choose another active student member as the next President.")
+            else:
+                outgoing = services.hand_over(officer_membership, target, retire_officers=request.POST.get("retire_officers") == "on")
+                audit(request, "org.handover", target.user.username, organization=org,
+                      stepped_down=", ".join(m.user.username for m in outgoing))
+                messages.success(request, f"{target.user.username} is now President of {org.name}. You are now a regular member.")
+                return redirect("organizations:detail", slug=org.slug)
+
         elif action == "remove_member" and is_president:
             if is_self:
                 messages.error(request, "You cannot remove yourself from this panel.")

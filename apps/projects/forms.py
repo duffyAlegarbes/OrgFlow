@@ -30,3 +30,4 @@ class ProjectForm(BaseModelForm):
 class ActivityForm(BaseForm):
     title = forms.CharField(max_length=150)
     assigned_to = forms.IntegerField(required=False)
+    due_date = forms.DateField(required=False)

@@ -6,6 +6,7 @@ from django.shortcuts import redirect, render
 
 from apps.organizations.models import OrganizationMembership
 from apps.organizations.permissions import is_sso
+from apps.projects.services import my_tasks
 
 
 @login_required
@@ -64,6 +65,7 @@ def home_view(request):
         'total_orgs_joined': len(user_memberships),
         'org_balance': org_balance,
         'pending_requests': pending_requests,
+        'open_task_count': my_tasks(request.user).filter(status='Pending').count() if has_organizations else 0,
     }
     return render(request, "core/home.html", context)
 

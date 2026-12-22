@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}My Tasks{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="My Tasks" sub="Everything assigned to you across your organizations." icon="bi-list-check" %}
+<div class="card card-orgflow mb-4">
+    <h3 class="h6 fw-bold p-3 mb-0">Open ({{ open_tasks|length }})</h3>
+    {% for t in open_tasks %}
+    <div class="d-flex align-items-center gap-3 border-top p-3">
+        <form method="post" action="{% url 'projects:activity_toggle' t.id %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'projects:my_tasks' %}">
+            <button class="btn btn-outline-success btn-sm rounded-pill" aria-label="Mark {{ t.title }} as done"><i class="bi bi-check-lg"></i></button></form>
+        <div class="flex-grow-1">
+            <div class="fw-semibold">{{ t.title }}</div>
+            <a class="small" href="{% url 'projects:detail' t.project_id %}">{{ t.project.title }} · {{ t.project.organization.acronym|default:t.project.organization.name }}</a>
+        </div>
+        {% if t.due_date %}<span class="badge {% if t.due_date < today %}bg-danger{% else %}bg-light text-dark border{% endif %}">{% if t.due_date < today %}Overdue{% else %}Due{% endif %} {{ t.due_date|date:"M d" }}</span>{% endif %}
+    </div>
+    {% empty %}<p class="text-muted text-center border-top py-4 mb-0">No open tasks.</p>{% endfor %}
+</div>
+{% if done_tasks %}<div class="card card-orgflow">
+    <h3 class="h6 fw-bold p-3 mb-0">Recently finished</h3>
+    {% for t in done_tasks %}<div class="d-flex justify-content-between align-items-center gap-3 border-top p-3">
+        <span class="text-muted text-decoration-line-through">{{ t.title }}</span>
+        <form method="post" action="{% url 'projects:activity_toggle' t.id %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'projects:my_tasks' %}"><button class="btn btn-light border btn-sm rounded-pill">Reopen</button></form>
+    </div>{% endfor %}
+</div>{% endif %}
+{% endblock %}

@@ -81,6 +81,14 @@
                         <i class="bi bi-person-plus-fill"></i><span>Join Organization</span>
                     </button>
                 </form>
+                {% if org.status == 'Active' %}
+                <form action="{% url 'organizations:follow' slug=org.slug %}" method="post" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-org-outline btn-sm bg-white">
+                        <i class="bi {% if is_following %}bi-bell-slash{% else %}bi-bell{% endif %}"></i><span>{% if is_following %}Unfollow{% else %}Follow{% endif %}</span>
+                    </button>
+                </form>
+                {% endif %}
             {% elif membership.status == 'Active' %}
                 <form action="{% url 'organizations:leave' slug=org.slug %}" method="post" class="m-0" onsubmit="return confirm('Are you sure you want to leave this organization?');">
                     {% csrf_token %}

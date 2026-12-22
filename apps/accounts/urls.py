@@ -10,6 +10,8 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("register/", views.register_view, name="register"),
     path("profile/", views.profile_view, name="profile"),
+    path("verify-email/send/", views.verify_email_send_view, name="verify_email_send"),
+    path("verify-email/<str:token>/", views.verify_email_view, name="verify_email"),
     path("settings/", views.settings_view, name="settings"),
     path("password-reset/", auth_views.PasswordResetView.as_view(
         template_name="accounts/password_reset_form.html",

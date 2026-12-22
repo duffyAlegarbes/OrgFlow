@@ -6,6 +6,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.accounts.verification import verified_email_required
 from apps.core.audit import audit
 from apps.core.validators import validate_image_file
 from apps.notifications.services import notify, notify_org_officers
@@ -85,6 +86,7 @@ def org_detail_view(request, slug):
 
 
 @login_required
+@verified_email_required
 def org_create_view(request):
     if request.method == "POST":
         form = OrganizationForm(request.POST, request.FILES)
@@ -137,6 +139,7 @@ def org_create_view(request):
 
 @login_required
 @require_POST
+@verified_email_required
 def org_join_view(request, slug):
     """Submits a membership request to an organization."""
     org = get_object_or_404(Organization, slug=slug, status='Active')

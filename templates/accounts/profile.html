@@ -73,7 +73,9 @@
 
                             <span class="small fw-medium" style="color: #4A3728;">
                                 <i class="bi bi-envelope-fill me-1" style="color: #801D1D;"></i>{{ user.email|default:"No institutional email provided" }}
+                                {% if email_verified %}<span class="badge bg-success ms-1"><i class="bi bi-check-circle-fill"></i> Confirmed</span>{% endif %}
                             </span>
+                            {% if user.email and not email_verified %}<form method="post" action="{% url 'accounts:verify_email_send' %}" class="mt-2">{% csrf_token %}<button class="btn btn-light border btn-sm rounded-pill">Confirm this email</button></form>{% endif %}
                         </div>
                     </div>
 

@@ -204,7 +204,7 @@ Ranked by how many roles asked for it and dependency order.
 | Budget proposal and liquidation with receipts | SSG, Admin | Done; approved expenses are not copied to the ledger automatically |
 | Announcements: targeted, pinned, notifying | SSG | Done |
 | Partnership workflow | SSG | Done; email kept as a second option |
-| Email notifications and password reset | All | Done. Verifying that a CIT-U address belongs to the student: **open** |
+| Email notifications and password reset | All | Done, with email confirmation links. `REQUIRE_VERIFIED_EMAIL=True` makes confirmation mandatory |
 | My Tasks | Student | Done, with due dates |
 | Follow an org without joining | Student | Done |
 | Surveys and feedback | SSG | Done, plus petitions at `/petitions/` (reviewed by SSG or SSO before they open) |

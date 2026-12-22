@@ -59,7 +59,7 @@
                             <td class="ps-4 fw-bold text-dark">
                                 {{ p.user.profile.full_name|default:p.user.username }}
                             </td>
-                            <td class="font-monospace text-muted small">@{{ p.user.username }}</td>
+                            <td class="font-monospace text-muted small">@{{ p.user.username }}{% if p.user.profile.email_is_verified %} <span class="badge bg-success">Email confirmed</span>{% endif %}</td>
                             <td class="small text-muted">{{ p.created_at|date:"M d, Y" }}</td>
                             <td class="text-end pe-4">
                                 <form method="post" style="display:inline;">

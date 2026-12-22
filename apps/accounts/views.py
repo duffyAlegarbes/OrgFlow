@@ -8,10 +8,11 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from apps.core.validators import validate_image_file
 
-from . import throttle
+from . import throttle, verification
 from .forms import RegistrationForm
 from .models import Profile, UserSettings
 
@@ -52,8 +53,9 @@ def register_view(request):
 
     form = RegistrationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Account created successfully! Please log in with your credentials.")
+        sent = verification.send_link(form.save())
+        messages.success(request, "Account created successfully! Please log in with your credentials."
+                         + (" We also emailed you a link to confirm your address." if sent else ""))
         return redirect("accounts:login")
     return render(request, "accounts/register.html", {"form": form})
 
@@ -78,12 +80,17 @@ def profile_view(request):
             return redirect("accounts:profile")
 
         if "update_profile" in request.POST:
-            email = request.POST.get("email", "").strip()
-            if email:
+            email = request.POST.get("email", "").strip().lower()
+            changed = email != request.user.email.lower()
+            if email and changed:
                 try:
                     validate_email(email)
                 except ValidationError:
                     messages.error(request, "Please enter a valid email address.")
+                    return redirect("accounts:profile")
+                error = verification.domain_error(email)
+                if error:
+                    messages.error(request, error)
                     return redirect("accounts:profile")
                 if User.objects.filter(email__iexact=email).exclude(pk=request.user.pk).exists():
                     messages.error(request, "That email is already used by another account.")
@@ -91,13 +98,41 @@ def profile_view(request):
             profile.full_name = request.POST.get("full_name", "").strip()[:150]
             profile.bio = request.POST.get("bio", "").strip()[:2000]
             profile.save()
-            request.user.email = email.lower()
-            request.user.save(update_fields=["email"])
+            if changed:
+                request.user.email = email
+                request.user.save(update_fields=["email"])
+                if verification.send_link(request.user):
+                    messages.info(request, f"We emailed a confirmation link to {email}.")
             messages.success(request, "Profile details updated successfully!")
             return redirect("accounts:profile")
 
     memberships = request.user.memberships.filter(status="Active").select_related("organization")
-    return render(request, "accounts/profile.html", {"profile": profile, "memberships": memberships})
+    return render(request, "accounts/profile.html", {
+        "profile": profile, "memberships": memberships, "email_verified": verification.is_verified(request.user),
+    })
+
+
+@login_required
+@require_POST
+def verify_email_send_view(request):
+    if verification.is_verified(request.user):
+        messages.info(request, "Your email is already confirmed.")
+    elif verification.send_link(request.user):
+        messages.success(request, f"We emailed a confirmation link to {request.user.email}.")
+    else:
+        messages.error(request, "No link was sent. Check that your email is set, or wait a minute and try again.")
+    return redirect("accounts:profile")
+
+
+@login_required
+def verify_email_view(request, token):
+    """Confirms on POST only, so mail scanners that open links can't confirm an address."""
+    valid = verification.token_matches(request.user, token)
+    if request.method == "POST" and valid:
+        verification.mark_verified(request.user)
+        messages.success(request, "Your email is confirmed.")
+        return redirect("accounts:profile")
+    return render(request, "accounts/verify_email.html", {"valid": valid})
 
 
 @login_required

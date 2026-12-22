@@ -525,3 +525,10 @@ body.cit-dark-mode .cit-event-hero, body.cit-dark-mode .cit-event-hero h2, body.
 .survey-bar { display: grid; grid-template-columns: minmax(48px, 30%) 1fr 5rem; gap: .75rem; align-items: center; padding: .2rem 0; overflow-wrap: anywhere; }
 .survey-bar .fill { height: 12px; border-radius: 0 4px 4px 0; background: #801D1D; }
 body.cit-dark-mode .survey-bar .fill { background: #E8A0A0; }
+
+.cit-certificate { background: #fff; color: #2D1212; border: 10px double #801D1D; padding: clamp(1.5rem, 6vw, 4rem); text-align: center; max-width: 960px; margin: 0 auto; }
+.cit-certificate h1 { color: #801D1D; font-weight: 800; font-size: clamp(1.6rem, 5vw, 2.8rem); margin-bottom: 1.5rem; }
+.cit-certificate .cert-name { font-size: clamp(1.3rem, 4vw, 2rem); font-weight: 800; }
+.cit-certificate .cert-sign { width: min(100%, 280px); margin: 3rem auto 1.5rem; }
+.cit-certificate .cert-sign span { display: block; min-height: 1.5rem; border-bottom: 1px solid currentColor; font-weight: 700; margin-bottom: .25rem; }
+@media print { nav, footer, .d-print-none, .skip-link { display: none !important; } .cit-certificate { max-width: none; } @page { size: landscape; margin: 1cm; } }

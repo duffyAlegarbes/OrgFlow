@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -236,3 +237,18 @@ def sso_cycles_view(request):
 
     cycles = AccreditationCycle.objects.prefetch_related("requirements").order_by("-start_date", "-id")
     return render(request, "accreditation/sso_cycles.html", {"cycles": cycles})
+
+
+@login_required
+def certificate_view(request, submission_id):
+    """Printable certificate of recognition for an approved submission (members and SSO)."""
+    submission = get_object_or_404(
+        AccreditationSubmission.objects.select_related("organization", "cycle", "reviewed_by__profile"), pk=submission_id, status="Approved"
+    )
+    access = org_access(request.user, submission.organization)
+    if not (access["is_member"] or access["is_sso"]):
+        raise Http404("Certificate not found")
+    approval = submission.events.filter(to_status="Approved").order_by("-created_at").first()
+    return render(request, "accreditation/certificate.html", {
+        "submission": submission, "org": submission.organization, "approved_at": approval.created_at if approval else None,
+    })

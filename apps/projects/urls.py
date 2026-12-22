@@ -5,6 +5,7 @@ from . import views
 app_name = "projects"
 
 urlpatterns = [
+    path("my-tasks/", views.my_tasks_view, name="my_tasks"),
     path("org/<slug:org_slug>/", views.project_list_view, name="list"),
     path("org/<slug:org_slug>/create/", views.project_create_view, name="create"),
     path("detail/<int:project_id>/", views.project_detail_view, name="detail"),

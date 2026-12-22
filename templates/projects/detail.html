@@ -111,6 +111,7 @@
                                         {% else %}
                                             <i class="bi bi-person-x me-1"></i>Unassigned
                                         {% endif %}
+                                        {% if act.due_date %}· Due {{ act.due_date|date:"M d, Y" }}{% endif %}
                                     </small>
                                 </div>
                             </div>
@@ -179,6 +180,10 @@
                                 <option value="{{ m.user.id }}">{{ m.user.profile.full_name|default:m.user.username }} (@{{ m.user.username }}) - {{ m.role }}</option>
                             {% endfor %}
                         </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-dark" for="taskDue">Due date</label>
+                        <input type="date" id="taskDue" name="due_date" class="form-control cit-input">
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">

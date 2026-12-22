@@ -1,6 +1,9 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.notifications.services import notify
@@ -9,6 +12,7 @@ from apps.organizations.permissions import org_access
 
 from .forms import ActivityForm, ProjectForm
 from .models import Project, ProjectActivity
+from .services import my_tasks
 
 
 @login_required
@@ -126,7 +130,8 @@ def activity_add_view(request, project_id):
         assigned_user = member.user
 
     title = form.cleaned_data["title"]
-    ProjectActivity.objects.create(project=project, title=title, assigned_to=assigned_user, status="Pending")
+    ProjectActivity.objects.create(project=project, title=title, assigned_to=assigned_user, status="Pending",
+                                   due_date=form.cleaned_data["due_date"])
     if assigned_user and assigned_user != request.user:
         prefs = getattr(assigned_user, "usersettings", None)
         if prefs is None or prefs.task_reminders:
@@ -148,4 +153,18 @@ def activity_toggle_view(request, activity_id):
     activity.status = "Done" if activity.status == "Pending" else "Pending"
     activity.save(update_fields=["status"])
     messages.info(request, f"Task marked as {activity.status}.")
+    target = request.POST.get("next") or ""
+    if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(target)
     return redirect("projects:detail", project_id=project.id)
+
+
+@login_required
+def my_tasks_view(request):
+    """Every task assigned to the viewer across the organizations they still belong to."""
+    tasks = my_tasks(request.user)
+    return render(request, "projects/my_tasks.html", {
+        "open_tasks": tasks.filter(status="Pending").order_by(F("due_date").asc(nulls_last=True), "id"),
+        "done_tasks": tasks.filter(status="Done").order_by("-id")[:20],
+        "today": timezone.localdate(),
+    })

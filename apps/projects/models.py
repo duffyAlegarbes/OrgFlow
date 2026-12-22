@@ -36,6 +36,7 @@ class ProjectActivity(models.Model):
     title = models.CharField(max_length=150)
     assigned_to = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_activities')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    due_date = models.DateField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.title} ({self.project.title})"

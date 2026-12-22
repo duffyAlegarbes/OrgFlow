@@ -38,4 +38,6 @@ jobs:
           DEBUG: "False"
         run: python manage.py collectstatic --noinput
       - name: Dependency audit
-        run: pip-audit -r requirements/base.txt
+        # CVE-2026-137940 (Pillow ImageMath crash on TIFF): no fixed release yet. OrgFlow never
+        # uses ImageMath (banned in pyproject.toml) and refuses TIFF uploads. Remove once patched.
+        run: pip-audit -r requirements/base.txt --ignore-vuln CVE-2026-137940

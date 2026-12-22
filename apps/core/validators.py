@@ -36,7 +36,7 @@ def _head(uploaded_file, size=8192):
 def _is_real_image(uploaded_file):
     try:
         uploaded_file.seek(0)
-        with Image.open(uploaded_file) as img:
+        with Image.open(uploaded_file, formats=sorted(_PIL_FORMATS)) as img:
             fmt = img.format
             img.verify()
         return fmt in _PIL_FORMATS

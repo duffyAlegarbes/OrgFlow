@@ -407,6 +407,9 @@
                     <a href="{% url 'projects:my_tasks' %}" class="btn btn-org-primary btn-sm w-100 mb-2">
                         <i class="bi bi-list-check"></i><span>My Tasks{% if open_task_count %} ({{ open_task_count }} open){% endif %}</span>
                     </a>
+                    <a href="{% url 'surveys:list' %}" class="btn btn-org-outline btn-sm w-100 mb-2">
+                        <i class="bi bi-ui-checks"></i><span>Surveys</span>
+                    </a>
                     <a href="{% url 'organizations:directory' %}" class="btn btn-org-outline btn-sm w-100">
                         <i class="bi bi-plus-circle"></i><span>Join Another Organization</span>
                     </a>

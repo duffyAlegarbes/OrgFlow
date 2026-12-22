@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Surveys{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Surveys" sub="Open surveys you haven't answered yet." icon="bi-ui-checks" %}
+<div class="row g-3">
+{% for s in surveys %}<div class="col-md-6"><a class="card card-orgflow p-3 h-100 text-decoration-none" href="{% url 'surveys:answer' s.id %}">
+    <span class="fw-bold text-dark">{{ s.title }}</span>
+    <span class="small text-muted">{{ s.organization.name }}{% if s.closes_on %} · until {{ s.closes_on|date:"M d" }}{% endif %}{% if s.is_anonymous %} · anonymous{% endif %}</span>
+</a></div>{% empty %}<p class="text-muted">You're all caught up. No open surveys right now.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -19,7 +19,7 @@ def csv_response(filename, header, rows):
     response["Cache-Control"] = "no-store"
     response.write("﻿")  # BOM so Excel opens UTF-8 (₱, ñ) correctly
     writer = csv.writer(response)
-    writer.writerow(header)
+    writer.writerow([_safe(h) for h in header])
     for row in rows:
         writer.writerow([_safe(v) for v in row])
     return response

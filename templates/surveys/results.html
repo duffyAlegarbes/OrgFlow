@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Results: {{ survey.title }}{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading=survey.title sub=survey.organization.name icon="bi-bar-chart" %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <span class="badge {% if survey.accepts_answers %}bg-success{% else %}bg-secondary{% endif %} px-3 py-2">{% if survey.accepts_answers %}Open{% else %}Closed{% endif %}</span>
+    <span class="fw-bold me-auto">{{ total }} answer{{ total|pluralize }}</span>
+    <a class="btn btn-org-outline btn-sm" href="{% url 'surveys:csv' survey.id %}"><i class="bi bi-filetype-csv"></i> CSV</a>
+    {% if is_officer and survey.status == 'Open' %}<form method="post" action="{% url 'surveys:status' survey.id %}" onsubmit="return confirm('Close this survey? It cannot be reopened.');">{% csrf_token %}<button class="btn btn-outline-danger btn-sm rounded-pill" name="action" value="close">Close survey</button></form>{% endif %}
+</div>
+{% for r in results %}<div class="card card-orgflow p-4 mb-3">
+    <h3 class="h6 fw-bold mb-1">{{ r.question.text }}</h3>
+    <p class="small text-muted mb-2">{{ r.count }} answer{{ r.count|pluralize }}{% if r.average %} · average {{ r.average }} of 5{% endif %}</p>
+    {% if r.bars %}{% for b in r.bars %}<div class="survey-bar" title="{{ b.label }}: {{ b.count }}"><span class="small">{{ b.label }}</span><div><div class="fill" style="width: {{ b.pct }}%"></div></div><span class="small fw-bold text-end">{{ b.count }} ({{ b.pct }}%)</span></div>{% endfor %}
+    {% else %}{% for t in r.texts %}<p class="border-top py-2 mb-0 small" style="white-space:pre-line; overflow-wrap:anywhere;">{{ t }}</p>{% endfor %}{% endif %}
+</div>{% endfor %}
+<a class="btn btn-light border rounded-pill btn-sm mt-2" href="{% url 'surveys:org_list' survey.organization.slug %}"><i class="bi bi-arrow-left"></i> All surveys</a>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}New Survey{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="New survey" sub=org.name icon="bi-ui-checks" %}
+<form method="post" class="card card-orgflow p-4 mx-auto" style="max-width:680px;" novalidate>{% csrf_token %}
+    {% include "surveys/_fields.html" %}
+    <div class="d-flex gap-2"><button class="btn btn-org-primary">Next: add questions</button><a class="btn btn-light border rounded-pill" href="{% url 'surveys:org_list' org.slug %}">Cancel</a></div>
+</form>
+{% endblock %}

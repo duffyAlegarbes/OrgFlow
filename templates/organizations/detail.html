@@ -112,6 +112,11 @@
         <a href="{% url 'events:org_events' org_slug=org.slug %}" class="cit-workspace-pill">
             <i class="bi bi-calendar-event-fill text-danger"></i>Events
         </a>
+        {% if is_officer or is_sso_user %}
+        <a href="{% url 'surveys:org_list' org_slug=org.slug %}" class="cit-workspace-pill">
+            <i class="bi bi-ui-checks text-danger"></i>Surveys
+        </a>
+        {% endif %}
         <a href="{% url 'documents:list' org_slug=org.slug %}" class="cit-workspace-pill">
             <i class="bi bi-folder2-open text-danger"></i>Documents Repository
         </a>

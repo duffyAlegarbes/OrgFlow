@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ org.name }} Surveys{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Surveys" sub=org.name icon="bi-ui-checks" %}
+<div class="d-flex gap-2 flex-wrap mb-3">
+    {% if is_officer and org.status == 'Active' %}<a class="btn btn-org-primary btn-sm px-3 py-2" href="{% url 'surveys:create' org.slug %}"><i class="bi bi-plus-circle-fill"></i> New survey</a>{% endif %}
+    <a class="btn btn-light border rounded-pill btn-sm px-3 py-2" href="{% url 'organizations:detail' org.slug %}"><i class="bi bi-arrow-left"></i> Back to org</a>
+</div>
+<div class="card card-orgflow"><div class="table-responsive"><table class="table align-middle mb-0 table-stack">
+<thead><tr><th>Survey</th><th>Audience</th><th>Status</th><th class="text-end">Answers</th></tr></thead>
+<tbody>{% for s in surveys %}<tr><td><a class="fw-semibold" href="{% url 'surveys:manage' s.id %}">{{ s.title }}</a></td><td>{{ s.get_audience_display }}</td>
+<td><span class="badge {% if s.status == 'Open' %}bg-success{% else %}bg-secondary{% endif %}">{{ s.status }}</span></td><td class="text-end">{{ s.response_count }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No surveys yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

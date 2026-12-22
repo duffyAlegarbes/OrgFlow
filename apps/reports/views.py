@@ -7,7 +7,7 @@ from apps.core.audit import audit
 from apps.finance.models import FinancialTransaction
 from apps.kpi.models import KPITarget
 from apps.organizations.models import Organization, OrganizationMembership
-from apps.organizations.permissions import org_access, sso_required
+from apps.organizations.permissions import analytics_required, is_sso, org_access
 
 from . import services
 from .csv_export import csv_response
@@ -20,7 +20,7 @@ def _selected_cycle(request):
     return cycles, cycle or cycles.filter(is_active=True).first() or cycles.first()
 
 
-@sso_required
+@analytics_required
 def sso_analytics_view(request):
     cycles, cycle = _selected_cycle(request)
     rows = services.org_overview(cycle)
@@ -29,24 +29,27 @@ def sso_analytics_view(request):
         "cycle": cycle,
         "rows": [r for r in rows if r["org"].status == "Active"],
         "summary": services.summarize(rows),
+        "show_finance": request.show_finance,
+        "can_review": is_sso(request.user),
     })
 
 
-@sso_required
+@analytics_required
 def export_orgs_csv(request):
     _, cycle = _selected_cycle(request)
     rows = services.org_overview(cycle)
     audit(request, "export.organizations", cycle.title if cycle else "-")
+    finance = request.show_finance
     return csv_response(
         "orgflow-organizations",
         ["Organization", "Acronym", "College", "Category", "Status", "SSG", "Active members", "Officers",
          f"Accreditation ({cycle.academic_year if cycle else 'no cycle'})", "KPI targets", "KPI progress %",
-         "Open projects", "Income", "Expenses", "Balance", "Contact email"],
+         "Open projects", *(["Income", "Expenses", "Balance"] if finance else []), "Contact email"],
         (
             [r["org"].name, r["org"].acronym, r["org"].get_college_display(), r["org"].category, r["org"].status,
              "Yes" if r["org"].is_student_government else "", r["members"], r["officers"], r["accreditation"],
              r["kpi_targets"], "" if r["kpi_pct"] is None else r["kpi_pct"], r["projects"],
-             r["income"], r["expenses"], r["balance"], r["org"].contact_email]
+             *([r["income"], r["expenses"], r["balance"]] if finance else []), r["org"].contact_email]
             for r in rows
         ),
     )

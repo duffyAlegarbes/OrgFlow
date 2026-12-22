@@ -38,7 +38,7 @@ def org_surveys_view(request, org_slug):
     if not (access["is_officer"] or access["is_sso"]):
         return redirect("surveys:list")
     return render(request, "surveys/org_list.html", {
-        "org": org, "surveys": org.surveys.annotate(response_count=Count("participants")), **access,
+        "org": org, "surveys": org.surveys.annotate(response_count=Count("participants")).order_by("-created_at"), **access,
     })
 
 

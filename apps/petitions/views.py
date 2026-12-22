@@ -19,7 +19,7 @@ from .models import Petition
 
 @login_required
 def petition_list_view(request):
-    counted = Petition.objects.annotate(signature_count=Count("signatures"))
+    counted = Petition.objects.annotate(signature_count=Count("signatures")).order_by("-created_at")
     public = counted.filter(status__in=(Petition.OPEN, Petition.ANSWERED))
     reviewer = services.is_reviewer(request.user)
     return render(request, "petitions/list.html", {

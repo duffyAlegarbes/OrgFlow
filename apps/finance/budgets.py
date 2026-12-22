@@ -55,7 +55,7 @@ def budget_list_view(request, org_slug):
     if not access["can_view"]:
         messages.error(request, "Budget requests are visible to officers, the adviser and SSO.")
         return redirect("finance:ledger", org_slug=org.slug)
-    budgets = org.budget_requests.annotate(total=Sum("items__amount"))
+    budgets = org.budget_requests.annotate(total=Sum("items__amount")).order_by("-created_at")
     return render(request, "finance/budgets.html", {"org": org, "budgets": budgets, **access})
 
 
@@ -204,5 +204,5 @@ def sso_budgets_view(request):
     return render(request, "finance/sso_budgets.html", {
         "to_review": budgets.filter(status__in=[BudgetRequest.SUBMITTED, BudgetRequest.LIQUIDATING]).order_by("created_at"),
         "unliquidated": budgets.filter(status=BudgetRequest.APPROVED).order_by("created_at"),
-        "closed": budgets.filter(status=BudgetRequest.CLOSED)[:15],
+        "closed": budgets.filter(status=BudgetRequest.CLOSED).order_by("-created_at")[:15],
     })

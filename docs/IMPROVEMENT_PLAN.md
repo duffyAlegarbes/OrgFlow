@@ -210,6 +210,8 @@ Ranked by how many roles asked for it and dependency order.
 | Surveys and feedback | SSG | Done, plus petitions at `/petitions/` (reviewed by SSG or SSO before they open) |
 | QR attendance check-in | Student | Done |
 | Interested and comments on posts | Student | Done |
+| Read-only analytics for administration and SSG | Admin, SSG | Done; SSG does not see finances |
+| Year-end presidency handover | SSG, SSO | Done, on Manage Members |
 
 ---
 

@@ -3,6 +3,7 @@ from decimal import Decimal
 from django import forms
 
 from apps.core.forms import BaseForm, BaseModelForm
+from apps.documents.models import Document
 
 from .models import StudentAgenda
 
@@ -24,6 +25,11 @@ class KPITargetForm(BaseForm):
 
 class KPIProgressForm(BaseForm):
     achieved_value = forms.DecimalField(label="Achieved value", **_VALUE)
+    evidence = forms.ModelChoiceField(label="Evidence", queryset=Document.objects.none(), required=False)
+
+    def __init__(self, *args, organization, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["evidence"].queryset = Document.objects.filter(organization=organization)
 
 
 class AgendaForm(BaseModelForm):

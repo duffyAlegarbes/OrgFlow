@@ -182,7 +182,7 @@ OrgFlow/
 | Projects & activities | ✅ | Venue + campus calendar; optional activity-proposal approval |
 | Finance ledger | ✅ | Validated forms, receipts, audit log, soft-delete; SSO/SSG read-only; optional public summary |
 | Accreditation (org + SSO desk + cycles + review) | ✅ | State machine, timeline, deadlines, reminders, all-orgs queue, exports, mobile cards |
-| KPI & student agendas | ✅ | Cross-org rollup; evidence on "achieved"; remove false "accreditation score" claim (or implement it) |
+| KPI & student agendas | ✅ | Cross-org rollup; evidence on "achieved", confirmed by SSO (done); remove false "accreditation score" claim (or implement it) |
 | Posts / partnerships feed | ✅ | Pagination; official/pinned announcements restricted to SSO/SSG; real partnership requests instead of `mailto` |
 | Notifications | ✅ | Link to the item; email delivery honouring the existing toggle; POST mark-read |
 | Dark mode | ✅ | Contrast fixes across all pages |
@@ -205,7 +205,7 @@ Ranked by how many roles asked for it and dependency order.
 | Announcements: targeted, pinned, notifying | SSG | Done |
 | Partnership workflow | SSG | Done; email kept as a second option |
 | Email notifications and password reset | All | Done, with email confirmation links. `REQUIRE_VERIFIED_EMAIL=True` makes confirmation mandatory |
-| My Tasks | Student | Done, with due dates |
+| My Tasks | Student | Done, with due dates and daily reminders (`send_task_reminders`) |
 | Follow an org without joining | Student | Done |
 | Surveys and feedback | SSG | Done, plus petitions at `/petitions/` (reviewed by SSG or SSO before they open) |
 | QR attendance check-in | Student | Done |

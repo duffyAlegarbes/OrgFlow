@@ -1,5 +1,7 @@
+from django.contrib.auth.models import User
 from django.db import models
 
+from apps.documents.models import Document
 from apps.organizations.models import Organization
 
 
@@ -18,6 +20,10 @@ class KPITarget(models.Model):
     metric_name = models.CharField(max_length=150, help_text="e.g. Attendees Reached, Workshops Hosted")
     target_value = models.DecimalField(max_digits=10, decimal_places=2)
     achieved_value = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    evidence = models.ForeignKey(Document, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    updated_at = models.DateTimeField(null=True, blank=True, help_text="When officers last logged a result")
+    confirmed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    confirmed_at = models.DateTimeField(null=True, blank=True, help_text="When SSO checked the evidence; cleared by a new result")
 
     @property
     def progress_percentage(self):

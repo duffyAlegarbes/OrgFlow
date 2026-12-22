@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Attendance: {{ event.title }}{% endblock %}
+{% block content %}
+{% include "events/_header.html" with heading="Attendance" sub=event.title icon="bi-qr-code" %}
+<div class="row g-4">
+<div class="col-lg-5"><div class="card card-orgflow p-4 text-center">
+    <img class="mx-auto cit-qr" src="{{ qr }}" alt="Check-in QR code">
+    <p class="small text-muted mt-3 mb-1">Scan with a phone camera, sign in, then tap Check in.</p>
+    <p class="small mb-2" style="overflow-wrap:anywhere;"><a href="{{ checkin_url }}">{{ checkin_url }}</a></p>
+    <p class="small fw-bold mb-0">{% if event.checkin_open %}<i class="bi bi-circle-fill text-success"></i> Check-in is open{% else %}Check-in runs from 30 minutes before the start until 30 minutes after the end.{% endif %}</p>
+</div></div>
+<div class="col-lg-7"><div class="card card-orgflow">
+    <div class="d-flex justify-content-between align-items-center p-3"><h3 class="h6 fw-bold mb-0">Checked in ({{ attendees|length }}{% if event.expected_attendees %} of {{ event.expected_attendees }} expected{% endif %})</h3>
+        <a class="btn btn-org-outline btn-sm" href="{% url 'events:attendance_csv' event.id %}"><i class="bi bi-filetype-csv"></i> CSV</a></div>
+    {% for a in attendees %}<div class="d-flex justify-content-between border-top px-3 py-2"><span>{{ a.user.profile.full_name|default:a.user.username }}</span><span class="small text-muted">{{ a.checked_in_at|date:"M d, g:i A" }}</span></div>
+    {% empty %}<p class="text-muted text-center border-top py-4 mb-0">Nobody has checked in yet.</p>{% endfor %}
+</div></div>
+</div>
+<a class="btn btn-light border rounded-pill btn-sm mt-4" href="{% url 'events:detail' event.id %}"><i class="bi bi-arrow-left"></i> Back to event</a>
+{% endblock %}

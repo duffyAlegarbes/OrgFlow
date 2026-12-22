@@ -518,3 +518,6 @@ body.cit-dark-mode .cit-event-hero, body.cit-dark-mode .cit-event-hero h2, body.
     .navbar-orgflow .navbar-nav .nav-link .bi { display: none; }
     .navbar-orgflow .nav-user-pill { max-width: 120px; }
 }
+
+.cit-qr { background: #fff; padding: .5rem; border-radius: 12px; width: min(100%, 320px); }
+

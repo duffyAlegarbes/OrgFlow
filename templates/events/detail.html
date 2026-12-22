@@ -34,6 +34,7 @@
     </div>{% endif %}
 {% endif %}
     <div class="d-flex flex-wrap gap-2">
+        {% if event.status == 'Approved' %}{% if is_officer or is_sso %}<a class="btn btn-org-primary btn-sm px-3 py-2" href="{% url 'events:attendance' event.id %}"><i class="bi bi-qr-code"></i> Attendance</a>{% endif %}{% endif %}
         {% if can_edit %}
         <form method="post" action="{% url 'events:submit' event.id %}">{% csrf_token %}<button class="btn btn-org-primary btn-sm px-3 py-2">Submit to SSO</button></form>
         <a class="btn btn-org-outline btn-sm px-3 py-2" href="{% url 'events:edit' event.id %}">Edit</a>

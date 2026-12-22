@@ -1,7 +1,15 @@
+import secrets
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils import timezone
 
 from apps.organizations.models import Organization
+
+
+def checkin_token():
+    return secrets.token_urlsafe(16)
 
 
 class Event(models.Model):
@@ -31,6 +39,7 @@ class Event(models.Model):
     reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     remarks = models.TextField(blank=True)
 
+    checkin_code = models.CharField(max_length=32, null=True, blank=True, unique=True, editable=False)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="proposed_events")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -45,6 +54,26 @@ class Event(models.Model):
     @property
     def is_editable(self):
         return self.status in self.EDITABLE
+
+    CHECKIN_MARGIN = timedelta(minutes=30)
+
+    @property
+    def checkin_open(self):
+        """Attendance is accepted from 30 minutes before the start until 30 minutes after the end."""
+        return self.status == self.APPROVED and self.start - self.CHECKIN_MARGIN <= timezone.now() <= self.end + self.CHECKIN_MARGIN
+
+
+class EventAttendance(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="attendance")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="attended_events")
+    checked_in_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["checked_in_at"]
+        constraints = [models.UniqueConstraint(fields=["event", "user"], name="unique_event_attendance")]
+
+    def __str__(self):
+        return f"{self.user} at {self.event}"
 
 
 class BlackoutDate(models.Model):

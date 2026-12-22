@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Check in: {{ event.title }}{% endblock %}
+{% block content %}
+<div class="card card-orgflow p-4 p-md-5 text-center mx-auto" style="max-width:480px;">
+    <h2 class="h4 fw-bold">{{ event.title }}</h2>
+    <p class="text-muted">{{ event.organization.name }}<br>{{ event.start|date:"M d, Y g:i A" }} · {{ event.venue }}</p>
+    {% if already %}<p class="fw-bold text-success mb-0"><i class="bi bi-check-circle-fill fs-1 d-block mb-2"></i>You're checked in</p>
+    {% elif event.checkin_open %}<form method="post">{% csrf_token %}<button class="btn btn-org-primary btn-lg w-100">Check in</button></form>
+    {% else %}<p class="mb-0">Check-in is not open. It runs from 30 minutes before the event until 30 minutes after it ends.</p>{% endif %}
+</div>
+{% endblock %}

@@ -8,7 +8,7 @@
         <div><div class="fw-semibold">{{ forloop.counter }}. {{ q.text }}</div><div class="small text-muted">{{ q.get_kind_display }}{% if not q.is_required %} · optional{% endif %}{% if q.kind == 'choice' %} · {{ q.choices|join:", " }}{% endif %}</div></div>
         {% if is_officer %}<form method="post" action="{% url 'surveys:question_delete' q.id %}">{% csrf_token %}<button class="btn btn-outline-danger btn-sm rounded-pill" aria-label="Remove question {{ forloop.counter }}"><i class="bi bi-trash"></i></button></form>{% endif %}
     </div>{% empty %}<p class="text-muted text-center border-top py-4 mb-0">Add your first question.</p>{% endfor %}
-    {% if is_officer and questions %}<form method="post" action="{% url 'surveys:status' survey.id %}" class="border-top p-3" onsubmit="return confirm('Publish now? Questions will be locked.');">{% csrf_token %}<button class="btn btn-org-primary" name="action" value="publish">Publish survey</button></form>{% endif %}
+    {% if is_officer and questions %}<form method="post" action="{% url 'surveys:status' survey.id %}" class="border-top p-3" data-confirm="Publish now? Questions will be locked.">{% csrf_token %}<button class="btn btn-org-primary" name="action" value="publish">Publish survey</button></form>{% endif %}
 </div></div>
 {% if is_officer %}<div class="col-lg-5"><form method="post" action="{% url 'surveys:question_add' survey.id %}" class="card card-orgflow p-4">{% csrf_token %}
     <h3 class="h6 fw-bold mb-3">Add a question</h3>{% include "surveys/_fields.html" %}<button class="btn btn-org-outline align-self-start">Add question</button></form></div>{% endif %}

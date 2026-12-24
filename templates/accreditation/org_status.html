@@ -68,7 +68,7 @@
             <!-- Submit Button (For Officers) -->
             {% if can_edit %}
                 <div>
-                    <form action="{% url 'accreditation:submit' org_slug=org.slug %}" method="post" onsubmit="return confirm('Ready to submit your accreditation package to the Student Success Office?');">
+                    <form action="{% url 'accreditation:submit' org_slug=org.slug %}" method="post" data-confirm="Ready to submit your accreditation package to the Student Success Office?">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-org-primary px-4 py-2" {% if missing_mandatory > 0 %}disabled{% endif %}>
                             <i class="bi bi-send-check-fill"></i><span>Submit Accreditation Package</span>

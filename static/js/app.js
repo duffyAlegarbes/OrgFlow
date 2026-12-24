@@ -12,3 +12,20 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 });
+
+// Behaviour for data attributes. Inline handlers are blocked by the Content Security Policy.
+// data-confirm: ask before submitting (on the form or on one of its buttons).
+document.addEventListener("submit", function (event) {
+    var source = event.submitter && event.submitter.hasAttribute("data-confirm") ? event.submitter : event.target;
+    var question = source.getAttribute("data-confirm");
+    if (question && !window.confirm(question)) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+}, true);
+document.addEventListener("change", function (event) {
+    if (event.target.hasAttribute("data-autosubmit")) event.target.form.submit();
+});
+document.addEventListener("click", function (event) {
+    if (event.target.closest("[data-print]")) window.print();
+});

@@ -314,6 +314,16 @@ def sso_registrations_view(request):
                 services.review_registration(org, request.user, approve=(action == "approve"), remarks=remarks)
                 audit(request, f"org.{action}d", org.name, organization=org, remarks=remarks)
                 messages.success(request, f"{org.name}: registration {action}d.")
+        elif action in services.STANDING_ACTIONS:
+            try:
+                services.set_standing(org, request.user, action, remarks)
+            except services.StandingError as exc:
+                messages.error(request, str(exc))
+            else:
+                audit(request, f"org.{action}", org.name, organization=org, remarks=remarks)
+                messages.success(request, f"{org.name}: standing updated, and its officers were notified.")
+        elif action == "verify_ssg" and org.status != "Active":
+            messages.error(request, "Only an active organization can be the verified student government.")
         elif action in ("verify_ssg", "unverify_ssg"):
             services.set_student_government(org, action == "verify_ssg")
             audit(request, f"org.{action}", org.name, organization=org)
@@ -325,6 +335,7 @@ def sso_registrations_view(request):
     return render(request, "organizations/sso_registrations.html", {
         "pending": Organization.objects.filter(status="Pending").select_related("created_by").order_by("created_at"),
         "active": Organization.objects.filter(status="Active").order_by("-is_student_government", "name"),
+        "inactive": Organization.objects.filter(status="Inactive").order_by("name"),
         "rejected": Organization.objects.filter(status="Rejected").order_by("-updated_at")[:20],
     })
 

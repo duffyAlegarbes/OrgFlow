@@ -91,7 +91,7 @@
                     <tbody>
                         {% for req in cycle.requirements.all %}
                             <tr>
-                                <td class="fw-bold text-dark">{{ req.title }}</td>
+                                <td class="fw-bold text-dark">{{ req.title }}{% if req.document_category %}<small class="d-block fw-normal text-muted">Category: {{ req.get_document_category_display }}</small>{% endif %}</td>
                                 <td>
                                     {% if req.is_mandatory %}
                                         <span class="badge cit-pill-maroon px-2 py-1">Mandatory</span>
@@ -139,6 +139,13 @@
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-dark">Requirement Name <span class="text-danger">*</span></label>
                             <input type="text" name="req_title" class="form-control cit-input" placeholder="e.g. Constitution & By-Laws" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark" for="reqCategory{{ cycle.id }}">Document category</label>
+                            <select class="form-select cit-input" name="document_category" id="reqCategory{{ cycle.id }}">
+                                <option value="">Any category</option>
+                                {% for value, label in document_categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                            </select>
                         </div>
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" name="is_mandatory" id="mandatorySwitch{{ cycle.id }}" checked>

@@ -93,6 +93,8 @@
         {% endif %}
     </div>
 
+    {% if submission.pk and submission.status != 'Draft' %}{% url 'accreditation:endorse' org_slug=org.slug as endorse_url %}{% include "partials/_adviser_endorsement.html" with obj=submission url=endorse_url %}{% endif %}
+
     <!-- Requirements Checklist -->
     <div class="card card-orgflow overflow-hidden">
         <div class="card-header card-header-org py-3">
@@ -114,6 +116,8 @@
                             <tr>
                                 <td class="ps-4 fw-bold text-dark">
                                     {{ item.requirement.title }}
+                                    {% if item.requirement.document_category %}<small class="d-block fw-normal text-muted">Category: {{ item.requirement.get_document_category_display }}</small>{% endif %}
+                                    {% if item.comment %}<small class="d-block fw-normal mt-1" style="white-space:pre-line; overflow-wrap:anywhere;"><strong>SSO comment:</strong> {{ item.comment }}</small>{% endif %}
                                 </td>
                                 <td>
                                     {% if item.requirement.is_mandatory %}
@@ -152,12 +156,12 @@
                                                         <div class="modal-body p-4 bg-white">
                                                             <label class="form-label small fw-bold text-dark">Select Document from Organization Repository</label>
                                                             <select name="document_id" class="form-select cit-input" required>
-                                                                {% for doc in available_documents %}
+                                                                {% for doc in item.choices %}
                                                                     <option value="{{ doc.id }}" {% if item.attached_doc.id == doc.id %}selected{% endif %}>
                                                                         {{ doc.title }} ({{ doc.get_category_display }})
                                                                     </option>
                                                                 {% empty %}
-                                                                    <option value="" disabled>No documents uploaded in repository yet.</option>
+                                                                    <option value="" disabled>No {% if item.requirement.document_category %}{{ item.requirement.get_document_category_display }} {% endif %}documents uploaded yet.</option>
                                                                 {% endfor %}
                                                             </select>
                                                             <small class="text-muted d-block mt-2">

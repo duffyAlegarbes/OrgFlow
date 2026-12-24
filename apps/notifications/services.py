@@ -50,6 +50,10 @@ def notify_org_officers(org, message, include_adviser=True, **kwargs):
     notify_many(users, message, **kwargs)
 
 
+def notify_advisers(org, message, **kwargs):
+    notify_many([m.user for m in org.memberships.filter(status="Active", role="Adviser").select_related("user")], message, **kwargs)
+
+
 def notify_sso(message, **kwargs):
     from apps.organizations.permissions import SSO_GROUP
 

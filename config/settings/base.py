@@ -185,6 +185,8 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 SITE_URL = os.environ.get("SITE_URL", "http://127.0.0.1:8000")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "OrgFlow <no-reply@orgflow.local>")
 
+# Help address in the page footer; hidden while empty.
+SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "")
 # Shown on the privacy notice; empty means "visit the Student Success Office".
 PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "")
 

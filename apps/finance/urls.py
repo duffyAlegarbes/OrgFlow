@@ -15,6 +15,7 @@ urlpatterns = [
     path("budgets/<int:budget_id>/edit/", budgets.budget_edit_view, name="budget_edit"),
     path("budgets/<int:budget_id>/items/add/", budgets.item_add_view, name="item_add"),
     path("budgets/<int:budget_id>/liquidate/", budgets.liquidate_view, name="liquidate"),
+    path("budgets/<int:budget_id>/endorse/", budgets.budget_endorse_view, name="budget_endorse"),
     path("budgets/<int:budget_id>/decide/", budgets.budget_decide_view, name="budget_decide"),
     path("budgets/items/<int:item_id>/delete/", budgets.item_delete_view, name="item_delete"),
     path("budgets/items/<int:item_id>/receipt/", budgets.receipt_view, name="receipt"),

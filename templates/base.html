@@ -166,7 +166,7 @@
                 <div class="col-md-4 col-6">
                     <div class="cit-footer-title">Student Success Office</div>
                     <p class="small text-muted mb-1"><i class="bi bi-geo-alt-fill me-1 text-danger"></i>Campus Student Center & Governance Hub</p>
-                    <p class="small text-muted mb-0"><i class="bi bi-envelope-fill me-1 text-danger"></i>sso-support@orgflow.edu</p>
+                    {% if support_email %}<p class="small text-muted mb-0"><i class="bi bi-envelope-fill me-1 text-danger"></i><a class="text-reset" href="mailto:{{ support_email }}">{{ support_email }}</a></p>{% endif %}
                 </div>
             </div>
 

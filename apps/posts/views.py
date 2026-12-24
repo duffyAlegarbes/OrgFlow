@@ -35,7 +35,8 @@ def _announce(post):
 def can_pin(user):
     """SSO staff, or the President of the verified student government."""
     return is_sso(user) or OrganizationMembership.objects.filter(
-        user=user, status="Active", role="President", organization__is_student_government=True
+        user=user, status="Active", role="President", organization__is_student_government=True,
+        organization__status="Active",
     ).exists()
 
 
@@ -75,7 +76,9 @@ def post_feed_view(request):
         )
 
     officer_memberships = list(
-        OrganizationMembership.objects.filter(user=request.user, status="Active", role__in=OFFICER_ROLES)
+        OrganizationMembership.objects.filter(
+            user=request.user, status="Active", role__in=OFFICER_ROLES
+        ).select_related("organization")
     )
     president_org_ids = [m.organization_id for m in officer_memberships if m.role == "President"]
     officer_org_ids = [m.organization_id for m in officer_memberships]
@@ -88,7 +91,7 @@ def post_feed_view(request):
         "selected_type": post_type,
         "selected_org_slug": org_slug,
         "search_query": search_query,
-        "can_publish": bool(officer_memberships),
+        "can_publish": any(m.organization.status == "Active" for m in officer_memberships),
         "president_org_ids": president_org_ids,
         "officer_org_ids": officer_org_ids,
         "all_orgs": Organization.objects.filter(status="Active").only("name", "slug", "acronym"),
@@ -99,10 +102,10 @@ def post_feed_view(request):
 @login_required
 def post_create_view(request):
     officer_memberships = OrganizationMembership.objects.filter(
-        user=request.user, status="Active", role__in=OFFICER_ROLES
+        user=request.user, status="Active", role__in=OFFICER_ROLES, organization__status="Active"
     ).select_related("organization")
     if not officer_memberships.exists():
-        messages.error(request, "Only organization officers can publish official posts or partnership requests.")
+        messages.error(request, "Only officers of active organizations can publish official posts or partnership requests.")
         return redirect("posts:feed")
 
     if request.method == "POST":

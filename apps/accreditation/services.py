@@ -2,7 +2,7 @@
 
 from django.db import transaction
 
-from apps.notifications.services import notify, notify_org_officers, notify_sso
+from apps.notifications.services import notify, notify_advisers, notify_org_officers, notify_sso
 
 DRAFT = "Draft"
 SUBMITTED = "Submitted"
@@ -44,6 +44,7 @@ def submit(submission, user):
     old = submission.status
     submission.status = SUBMITTED
     submission.submitted_by = user
+    submission.clear_endorsement()
     submission.save()
     record_event(submission, user, old, SUBMITTED, "")
     org = submission.organization
@@ -52,11 +53,22 @@ def submit(submission, user):
         notification_type="Accreditation",
         link=f"/accreditation/sso/review/{submission.pk}/",
     )
+    notify_advisers(org, f"Please review {org.name}'s accreditation package for {submission.cycle.academic_year}.",
+                    notification_type="Accreditation", link=f"/accreditation/org/{org.slug}/")
     return submission
 
 
+def endorse(submission, adviser):
+    if submission.status not in REVIEWABLE_STATUSES:
+        raise TransitionError("Only packages waiting for the SSO's decision can be endorsed.")
+    submission.endorse(adviser)
+    notify_sso(f"{submission.organization.name}'s accreditation package was endorsed by its adviser.",
+               notification_type="Accreditation", link=f"/accreditation/sso/review/{submission.pk}/", email=False)
+
+
 @transaction.atomic
-def decide(submission, reviewer, action, remarks):
+def decide(submission, reviewer, action, remarks, comments=None):
+    """`comments` maps SubmittedDocument ids to feedback on that requirement."""
     if action not in SSO_ACTIONS:
         raise TransitionError("Unknown review action.")
     new_status, remarks_required = SSO_ACTIONS[action]
@@ -76,9 +88,14 @@ def decide(submission, reviewer, action, remarks):
         submission.remarks = remarks.strip()
     submission.save()
     record_event(submission, reviewer, old, new_status, remarks)
+    for submitted in submission.submitted_documents.all():
+        comment = (comments or {}).get(submitted.pk, submitted.review_comment).strip()[:1000]
+        if comment != submitted.review_comment:
+            submitted.review_comment = comment
+            submitted.save(update_fields=["review_comment"])
 
     org = submission.organization
-    if new_status == APPROVED and org.status != "Active":
+    if new_status == APPROVED and org.status not in ("Active", "Inactive"):  # SSO reactivates explicitly
         org.status = "Active"
         org.save(update_fields=["status"])
 

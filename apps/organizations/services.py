@@ -81,6 +81,37 @@ def review_registration(org, reviewer, approve, remarks=""):
     return org
 
 
+# action -> (status it applies to, probation it applies to, resulting status, resulting probation, reason required, message)
+STANDING_ACTIONS = {
+    "probation": ("Active", False, "Active", True, True, "was placed on probation"),
+    "end_probation": ("Active", True, "Active", False, False, "is no longer on probation"),
+    "deactivate": ("Active", None, "Inactive", False, True, "was set to inactive and is no longer listed in the directory"),
+    "reactivate": ("Inactive", None, "Active", False, False, "is active again and listed in the directory"),
+}
+
+
+class StandingError(Exception):
+    pass
+
+
+@transaction.atomic
+def set_standing(org, reviewer, action, remarks=""):
+    """SSO: put an approved organization on probation, or make it inactive, and back."""
+    status, probation, new_status, new_probation, needs_reason, verdict = STANDING_ACTIONS[action]
+    remarks = remarks.strip()
+    if org.status != status or (probation is not None and org.on_probation != probation):
+        raise StandingError(f"That action no longer applies to {org.name}.")
+    if needs_reason and not remarks:
+        raise StandingError("Please give a reason. The organization's officers will see it.")
+    org.status, org.on_probation, org.reviewed_by, org.review_remarks = new_status, new_probation, reviewer, remarks
+    if new_status == "Inactive":
+        org.is_student_government = False
+    org.save(update_fields=["status", "on_probation", "reviewed_by", "review_remarks", "is_student_government", "updated_at"])
+    notify_org_officers(org, f"{org.name} {verdict}." + (f" Remarks: {remarks}" if remarks else ""),
+                        notification_type="Organization", link=f"/organizations/{org.slug}/")
+    return org
+
+
 @transaction.atomic
 def set_student_government(org, verified):
     """Only one organization can be the verified Supreme Student Government."""

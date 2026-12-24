@@ -17,6 +17,7 @@
         {% if budget.event %}<p class="small">Event: <a href="{% url 'events:detail' budget.event_id %}">{{ budget.event.title }}</a></p>{% endif %}
         <p class="mb-0" style="white-space:pre-line; overflow-wrap:anywhere;">{{ budget.purpose }}</p>
     </div>
+    {% url 'finance:budget_endorse' budget.id as endorse_url %}{% include "partials/_adviser_endorsement.html" with obj=budget url=endorse_url %}
     {% if budget.remarks %}<div class="card card-orgflow p-4 mb-3"><h3 class="h6 fw-bold">SSO remarks</h3><p class="mb-0" style="white-space:pre-line;">{{ budget.remarks }}</p></div>{% endif %}
     {% if can_edit %}<a class="btn btn-org-primary btn-sm px-3 py-2" href="{% url 'finance:budget_edit' budget.id %}">Edit and resubmit</a>{% endif %}
     {% if review_request or review_liquidation %}

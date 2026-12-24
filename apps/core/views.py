@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.shortcuts import redirect, render
@@ -68,6 +69,12 @@ def home_view(request):
         'open_task_count': my_tasks(request.user).filter(status='Pending').count() if has_organizations else 0,
     }
     return render(request, "core/home.html", context)
+
+
+def privacy_view(request):
+    """Public privacy notice (RA 10173). Keep it in step with what the app stores and who can see it."""
+    return render(request, "core/privacy.html", {"contact_email": settings.PRIVACY_CONTACT_EMAIL})
+
 
 def healthz_view(request):
     """Liveness/readiness probe for the load balancer: checks the database."""

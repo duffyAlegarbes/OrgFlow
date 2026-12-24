@@ -44,5 +44,5 @@ class SmokeTests(OrgFlowTestCase):
             self.client.logout()
 
     def test_public_pages(self):
-        for url in ["/login/", "/register/"]:
+        for url in ["/login/", "/register/", "/privacy/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)

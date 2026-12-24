@@ -7,6 +7,24 @@
 
 ---
 
+## Status of Phases 0–4 (checked 2026-12-25)
+
+Phases 0–4 are merged. This was a spot check of the code plus the full test suite, not a line-by-line audit. Phase 5 status is in §9.
+Sections 1–7 below describe the app as it was on 2026-12-16.
+
+| Item | Status |
+|---|---|
+| A1 secret key | Settings now refuse to start without `SECRET_KEY`. Rotation on deployments: not confirmed |
+| A2 database | Supabase project answers again and its tables exist. Django's own connection was not tested |
+| A3 personal files | No longer tracked, still in git history (§11, question 5) |
+| S10 hardening | Done except a site-wide Content Security Policy |
+| 5.1 Organization lifecycle | Approval flow done. Missing: a screen for SSO to set an approved org Inactive, and a Probation status |
+| 5.2 Adviser role | Can endorse events. Missing: endorsing accreditation and budgets |
+| 5.3 Accreditation workflow | State machine, timeline, deadlines and reminders done. Missing: requirements tied to document categories, comments per requirement |
+| 5.5 Privacy | Audit log, soft delete, consent and privacy notice (`/privacy/`) done. Missing: retention periods and a real contact address, both for the school to decide |
+
+---
+
 ## 1. Verdict in one paragraph
 
 OrgFlow looks polished and is fast (pages 85–270 ms, no console errors, no page-level horizontal scroll on mobile, no XSS found). But it is **not production-ready**: the secret key is effectively public, private org documents download without login, state changes happen on plain GET links, the accreditation workflow isn't enforced server-side, and anyone can create an instantly-"Active" organization — including a fake "Supreme Student Government" (all five reviewers hit this independently). Structurally the app has 13 apps for ~2,000 LOC, no forms, ~25 copy-pasted permission checks, 0 tests, and no deploy path. Governance concepts the institution needs — SSO as a real role, Adviser, SSG, academic years, audit trail, exports — are missing.

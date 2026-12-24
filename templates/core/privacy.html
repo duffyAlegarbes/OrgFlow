@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Privacy Notice - OrgFlow{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9">
+<article class="card card-orgflow p-4 p-md-5" style="overflow-wrap:anywhere;">
+    <h1 class="h3 fw-bold">Privacy Notice</h1>
+    <p>This notice explains what personal information OrgFlow keeps about you, who can see it, and what you can ask for under the Data Privacy Act of 2012 (RA 10173).</p>
+
+    <h2 class="h5 fw-bold mt-3">What we keep</h2>
+    <ul>
+        <li><strong>Your account:</strong> name, username, school email, password (stored only in scrambled form), and the bio and photo you choose to add.</li>
+        <li><strong>Your organizations:</strong> the ones you join, ask to join or follow, your role in each, and past officer terms.</li>
+        <li><strong>Your activity:</strong> posts, comments, "interested" marks, tasks assigned to you, event check-ins, petitions you write or sign, and surveys you answer.</li>
+        <li><strong>Officer and staff work:</strong> documents, receipts, finance entries, submissions and decisions, with the name of the person who made them.</li>
+        <li><strong>Security records:</strong> a log of sensitive actions such as role changes, finance entries and exports, with the time and IP address. Failed sign-ins are also logged with the username and IP address.</li>
+    </ul>
+
+    <h2 class="h5 fw-bold mt-3">Why we use it</h2>
+    <p>To run student organizations: managing membership, events, finances and accreditation, sending you notifications, and keeping accounts secure.</p>
+
+    <h2 class="h5 fw-bold mt-3">Who can see it</h2>
+    <ul>
+        <li><strong>Anyone signed in:</strong> your name on posts, comments and published petitions you wrote, and your name and role if you are an officer.</li>
+        <li><strong>Members of your organization:</strong> your name, username and role.</li>
+        <li><strong>Your organization's officers:</strong> also your join requests and your check-ins at their events. They can export a member list that includes your email.</li>
+        <li><strong>The Student Success Office (SSO):</strong> organization records, including member lists, documents and finances.</li>
+        <li><strong>Student government officers and SSO:</strong> the names of people who sign a petition. Everyone else sees only the number of signatures.</li>
+        <li><strong>University administration:</strong> campus-wide figures for organizations.</li>
+        <li><strong>IT administrators:</strong> system records, when needed to run and secure OrgFlow.</li>
+    </ul>
+    <p>Profile photos are not protected by sign-in: anyone who has a photo's web address can open it.</p>
+    <p><strong>Surveys:</strong> an anonymous survey records that you answered, but does not store your name with your answers. Other surveys show your username next to your answers to the organization's officers and SSO.</p>
+
+    <h2 class="h5 fw-bold mt-3">How long we keep it</h2>
+    <p>OrgFlow does not delete information automatically. Your account stays until you ask for it to be removed. Deleted documents and finance entries are hidden but kept, so that official records can be checked later.</p>
+    <p>When an account is deleted, its profile, memberships, comments, check-ins and petition signatures are deleted too. Official records such as documents, finance entries and decisions remain without a link to the account. Security logs and past messages may still mention your name or username.</p>
+
+    <h2 class="h5 fw-bold mt-3">Cookies</h2>
+    <p>OrgFlow uses only the cookies needed to keep you signed in, show you messages and protect forms. It has no advertising or tracking cookies.</p>
+
+    <h2 class="h5 fw-bold mt-3">Your rights</h2>
+    <p>You can ask for a copy of your information, have mistakes corrected, object to how it is used, or ask for it to be deleted or blocked. You can edit your profile and turn off email notifications yourself. You can also file a complaint with the National Privacy Commission.</p>
+
+    <h2 class="h5 fw-bold mt-3">Contact</h2>
+    <p class="mb-0">{% if contact_email %}Send privacy questions and requests to <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% else %}For privacy questions and requests, visit the Student Success Office.{% endif %}</p>
+</article>
+</div></div>
+{% endblock %}

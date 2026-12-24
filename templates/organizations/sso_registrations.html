@@ -43,11 +43,11 @@
 </div>
 
 <div class="card card-orgflow overflow-hidden mb-4">
-    <div class="card-header card-header-org py-3"><h3 class="mb-0 fs-6"><i class="bi bi-patch-check-fill me-2 text-warning"></i>Active organizations · Student government verification</h3></div>
+    <div class="card-header card-header-org py-3"><h3 class="mb-0 fs-6"><i class="bi bi-patch-check-fill me-2 text-warning"></i>Active organizations · Standing and student government</h3></div>
     <div class="list-group list-group-flush">
         {% for org in active %}
         <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
-            <span class="fw-semibold">{{ org.name }}{% if org.is_student_government %} <span class="badge text-bg-warning ms-1"><i class="bi bi-patch-check-fill"></i> Verified SSG</span>{% endif %}</span>
+            <span class="fw-semibold">{{ org.name }}{% if org.is_student_government %} <span class="badge text-bg-warning ms-1"><i class="bi bi-patch-check-fill"></i> Verified SSG</span>{% endif %}{% if org.on_probation %} <span class="badge text-bg-danger ms-1">On probation</span>{% endif %}</span>
             <form method="post" class="m-0">{% csrf_token %}
                 <input type="hidden" name="org_id" value="{{ org.id }}">
                 {% if org.is_student_government %}
@@ -56,10 +56,43 @@
                 <button name="action" value="verify_ssg" class="btn btn-sm btn-org-outline" data-confirm="Make {{ org.name }} the verified Supreme Student Government? Any other verified SSG will lose the status.">Verify as SSG</button>
                 {% endif %}
             </form>
+            <details class="w-100 small">
+                <summary>Change standing</summary>
+                {% if org.review_remarks %}<p class="mb-1 mt-2">Last remarks: {{ org.review_remarks }}</p>{% endif %}
+                <form method="post" class="row g-2 mt-1">{% csrf_token %}
+                    <input type="hidden" name="org_id" value="{{ org.id }}">
+                    <div class="col-12 col-md-6">
+                        <label for="standing{{ org.id }}" class="visually-hidden">Reason for {{ org.name }}</label>
+                        <input id="standing{{ org.id }}" type="text" name="remarks" maxlength="500" class="form-control cit-input" placeholder="Reason (required for probation or inactive)">
+                    </div>
+                    <div class="col-12 col-md-6 d-flex flex-wrap gap-2">
+                        {% if org.on_probation %}<button name="action" value="end_probation" class="btn btn-sm btn-success rounded-pill">End probation</button>
+                        {% else %}<button name="action" value="probation" class="btn btn-sm btn-warning rounded-pill">Put on probation</button>{% endif %}
+                        <button name="action" value="deactivate" class="btn btn-sm btn-outline-danger rounded-pill" data-confirm="Set {{ org.name }} to inactive? It will leave the directory.">Set inactive</button>
+                    </div>
+                </form>
+            </details>
         </div>
         {% endfor %}
     </div>
 </div>
+
+{% if inactive %}
+<div class="card card-orgflow overflow-hidden mb-4">
+    <div class="card-header card-header-org py-3"><h3 class="mb-0 fs-6"><i class="bi bi-pause-circle me-2 text-warning"></i>Inactive organizations ({{ inactive|length }})</h3></div>
+    <div class="list-group list-group-flush">
+        {% for org in inactive %}
+        <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+            <span><span class="fw-semibold">{{ org.name }}</span>{% if org.review_remarks %} <span class="small text-muted">· {{ org.review_remarks }}</span>{% endif %}</span>
+            <form method="post" class="m-0">{% csrf_token %}
+                <input type="hidden" name="org_id" value="{{ org.id }}">
+                <button name="action" value="reactivate" class="btn btn-sm btn-org-outline">Reactivate</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
 
 {% if rejected %}
 <div class="card card-orgflow p-3">

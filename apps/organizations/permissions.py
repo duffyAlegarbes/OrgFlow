@@ -63,6 +63,7 @@ def org_access(user, org):
         "is_member": membership is not None,
         "is_officer": is_officer(membership),
         "is_president": is_president(membership),
+        "is_adviser": bool(membership and membership.role == "Adviser"),
         "is_sso": sso,
         "can_oversee": sso,  # read-only institutional oversight
     }

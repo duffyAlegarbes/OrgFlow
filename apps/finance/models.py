@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import Q, Sum
 
-from apps.core.models import SoftDeleteModel, SoftDeleteQuerySet
+from apps.core.models import AdviserEndorsable, SoftDeleteModel, SoftDeleteQuerySet
 from apps.core.validators import receipt_upload_to
 from apps.events.models import Event
 from apps.organizations.models import Organization
@@ -66,7 +66,7 @@ class FinancialTransaction(SoftDeleteModel):
         return f"[{self.transaction_type}] {self.title} - ₱{self.amount}"
 
 
-class BudgetRequest(models.Model):
+class BudgetRequest(AdviserEndorsable):
     """Submitted -> Approved -> Liquidating -> Closed, with returns for revision on both legs."""
 
     SUBMITTED, REVISION, REJECTED, APPROVED, LIQUIDATING, CLOSED = (

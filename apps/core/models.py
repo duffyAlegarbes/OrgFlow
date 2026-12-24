@@ -31,6 +31,22 @@ class SoftDeleteModel(models.Model):
         self.save(update_fields=["deleted_at", "deleted_by"])
 
 
+class AdviserEndorsable(models.Model):
+    """Optional adviser endorsement, valid only for the version that was submitted."""
+    adviser_endorsed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    adviser_endorsed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    def clear_endorsement(self):
+        self.adviser_endorsed_by = self.adviser_endorsed_at = None
+
+    def endorse(self, user):
+        self.adviser_endorsed_by, self.adviser_endorsed_at = user, timezone.now()
+        self.save(update_fields=["adviser_endorsed_by", "adviser_endorsed_at"])
+
+
 class AuditLog(models.Model):
     """Append-only record of sensitive actions (finance, roles, documents, decisions)."""
     actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")

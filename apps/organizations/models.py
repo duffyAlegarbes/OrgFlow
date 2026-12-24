@@ -39,6 +39,7 @@ class Organization(models.Model):
     logo = models.ImageField(upload_to=org_logo_upload_to, blank=True, null=True)
     contact_email = models.EmailField(blank=True, help_text="Official organization email for inquiries")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    on_probation = models.BooleanField(default=False, help_text="Still active, but under SSO watch. Reason in review_remarks.")
     college = models.CharField(max_length=10, choices=COLLEGE_CHOICES, blank=True)
     is_student_government = models.BooleanField(
         default=False, help_text="Verified Supreme Student Government. Only SSO staff can set this."

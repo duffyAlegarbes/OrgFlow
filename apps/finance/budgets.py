@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.audit import audit
 from apps.core.files import private_file_response
-from apps.notifications.services import notify_org_officers, notify_sso
+from apps.notifications.services import notify_advisers, notify_org_officers, notify_sso
 from apps.organizations.models import Organization
 from apps.organizations.permissions import org_access, sso_required
 
@@ -29,13 +29,13 @@ DECISIONS = {
 
 def _access(user, org):
     access = org_access(user, org)
-    membership = access["membership"]
-    access["can_view"] = access["is_sso"] or access["is_officer"] or bool(membership and membership.role == "Adviser")
+    access["can_view"] = access["is_sso"] or access["is_officer"] or access["is_adviser"]
     return access
 
 
 def _budget(request, budget_id, *, officer=False):
-    budget = get_object_or_404(BudgetRequest.objects.select_related("organization", "event", "created_by", "reviewed_by"), pk=budget_id)
+    related = ("organization", "event", "created_by", "reviewed_by", "adviser_endorsed_by")
+    budget = get_object_or_404(BudgetRequest.objects.select_related(*related), pk=budget_id)
     access = _access(request.user, budget.organization)
     if not access["can_view"]:
         raise Http404("Budget request not found")
@@ -71,8 +71,10 @@ def budget_form_view(request, org_slug, budget=None):
             obj.organization = org
             obj.created_by = obj.created_by or request.user
             obj.status = BudgetRequest.SUBMITTED
+            obj.clear_endorsement()
             obj.save()
             notify_sso(f"{org.name} requested ₱{obj.amount_requested:,.2f}: {obj.title}.", notification_type="Budget", link=_url(obj))
+            notify_advisers(org, f"Please review {org.name}'s budget request: {obj.title}.", notification_type="Budget", link=_url(obj))
             audit(request, "budget.submit", obj.title, organization=org, amount=obj.amount_requested)
             messages.success(request, "Budget request sent to SSO.")
             return redirect("finance:budget_detail", budget_id=obj.pk)
@@ -100,6 +102,7 @@ def budget_detail_view(request, budget_id):
         "remaining": (budget.amount_approved or 0) - spent,
         "can_liquidate": access["is_officer"] and budget.status == BudgetRequest.APPROVED,
         "can_edit": access["is_officer"] and budget.status == BudgetRequest.REVISION,
+        "can_endorse": access["is_adviser"] and budget.status == BudgetRequest.SUBMITTED,
         "review_request": can_decide and budget.status == BudgetRequest.SUBMITTED,
         "review_liquidation": can_decide and budget.status == BudgetRequest.LIQUIDATING,
         "item_form": LiquidationItemForm(),
@@ -164,6 +167,23 @@ def liquidate_view(request, budget_id):
                        notification_type="Budget", link=_url(budget))
             audit(request, "budget.liquidate", budget.title, organization=budget.organization, spent=budget.spent())
             messages.success(request, "Liquidation sent to SSO.")
+    return redirect("finance:budget_detail", budget_id=budget.pk)
+
+
+@login_required
+@require_POST
+def budget_endorse_view(request, budget_id):
+    budget, access = _budget(request, budget_id)
+    if not access["is_adviser"]:
+        messages.error(request, "Only the organization's adviser can endorse its budget requests.")
+    elif budget.status != BudgetRequest.SUBMITTED:
+        messages.error(request, "Only requests waiting for the SSO's decision can be endorsed.")
+    else:
+        budget.endorse(request.user)
+        notify_sso(f"'{budget.title}' ({budget.organization.name}) was endorsed by the adviser.",
+                   notification_type="Budget", link=_url(budget), email=False)
+        audit(request, "budget.endorse", budget.title, organization=budget.organization)
+        messages.success(request, "Endorsement recorded.")
     return redirect("finance:budget_detail", budget_id=budget.pk)
 
 

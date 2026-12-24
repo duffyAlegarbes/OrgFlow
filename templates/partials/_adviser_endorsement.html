@@ -1,0 +1,5 @@
+{# obj: submission or budget; url: endorse action; can_endorse: viewer is the adviser and it is waiting for SSO #}
+<div class="card card-orgflow p-3 mb-3">
+    <p class="mb-0 small"><strong>Adviser endorsement (optional):</strong> {% if obj.adviser_endorsed_at %}<i class="bi bi-check-circle-fill text-success"></i> {{ obj.adviser_endorsed_by.username|default:"endorsed" }}, {{ obj.adviser_endorsed_at|date:"M d, Y" }}{% else %}not yet{% endif %}</p>
+    {% if can_endorse and not obj.adviser_endorsed_at %}<form method="post" action="{{ url }}" class="mt-2">{% csrf_token %}<button class="btn btn-org-primary btn-sm px-3 py-2">Endorse as adviser</button></form>{% endif %}
+</div>

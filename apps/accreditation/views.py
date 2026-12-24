@@ -40,16 +40,23 @@ def org_accreditation_view(request, org_slug):
             submission = AccreditationSubmission(organization=org, cycle=active_cycle, status=services.DRAFT)
         attached = {}
         if submission.pk:
-            attached = {sd.requirement_id: sd.document for sd in submission.submitted_documents.select_related("document")}
+            attached = {sd.requirement_id: sd for sd in submission.submitted_documents.select_related("document")}
             events = submission.events.select_related("actor")[:20]
         for req in active_cycle.requirements.all():
-            doc = attached.get(req.id)
+            submitted = attached.get(req.id)
+            doc = submitted.document if submitted else None
             if req.is_mandatory and not doc:
                 missing_mandatory += 1
-            requirements_data.append({"requirement": req, "attached_doc": doc})
+            requirements_data.append({
+                "requirement": req, "attached_doc": doc, "comment": submitted.review_comment if submitted else "",
+            })
 
     can_edit = bool(access["is_officer"] and submission and submission.status in services.EDITABLE_STATUSES)
-    available_documents = Document.objects.filter(organization=org) if can_edit else Document.objects.none()
+    if can_edit:
+        documents = list(Document.objects.filter(organization=org))
+        for item in requirements_data:
+            category = item["requirement"].document_category
+            item["choices"] = [d for d in documents if not category or d.category == category]
 
     return render(request, "accreditation/org_status.html", {
         "org": org,
@@ -58,8 +65,8 @@ def org_accreditation_view(request, org_slug):
         "submission": submission,
         "requirements_data": requirements_data,
         "missing_mandatory": missing_mandatory,
-        "available_documents": available_documents,
         "can_edit": can_edit,
+        "can_endorse": bool(access["is_adviser"] and submission and submission.status in services.REVIEWABLE_STATUSES),
         "events": events,
     })
 
@@ -84,6 +91,9 @@ def attach_document_view(request, org_slug):
 
     requirement = get_object_or_404(AccreditationRequirement, id=form.cleaned_data["requirement_id"], cycle=active_cycle)
     document = get_object_or_404(Document, id=form.cleaned_data["document_id"], organization=org)
+    if requirement.document_category and document.category != requirement.document_category:
+        messages.error(request, f"'{requirement.title}' needs a document in the category '{requirement.get_document_category_display()}'.")
+        return redirect("accreditation:org_status", org_slug=org.slug)
 
     submission, _ = AccreditationSubmission.objects.get_or_create(
         organization=org, cycle=active_cycle, defaults={"submitted_by": request.user, "status": services.DRAFT}
@@ -92,7 +102,7 @@ def attach_document_view(request, org_slug):
         messages.error(request, "Documents can't be changed while the submission is under review or decided.")
         return redirect("accreditation:org_status", org_slug=org.slug)
 
-    submission.submitted_documents.update_or_create(requirement=requirement, defaults={"document": document})
+    submission.submitted_documents.update_or_create(requirement=requirement, defaults={"document": document, "review_comment": ""})
     messages.success(request, f"Attached '{document.title}' to '{requirement.title}'.")
     return redirect("accreditation:org_status", org_slug=org.slug)
 
@@ -116,6 +126,24 @@ def submit_accreditation_view(request, org_slug):
     else:
         audit(request, "accreditation.submitted", org.name, organization=org, cycle=submission.cycle.academic_year)
         messages.success(request, "Accreditation application submitted to the Student Success Office!")
+    return redirect("accreditation:org_status", org_slug=org.slug)
+
+
+@login_required
+@require_POST
+def endorse_accreditation_view(request, org_slug):
+    org = get_object_or_404(Organization, slug=org_slug)
+    submission = get_object_or_404(AccreditationSubmission, organization=org, cycle=_active_cycle())
+    if not org_access(request.user, org)["is_adviser"]:
+        messages.error(request, "Only the organization's adviser can endorse its accreditation.")
+        return redirect("accreditation:org_status", org_slug=org.slug)
+    try:
+        services.endorse(submission, request.user)
+    except services.TransitionError as exc:
+        messages.error(request, str(exc))
+    else:
+        audit(request, "accreditation.endorsed", org.name, organization=org, cycle=submission.cycle.academic_year)
+        messages.success(request, "Endorsement recorded.")
     return redirect("accreditation:org_status", org_slug=org.slug)
 
 
@@ -170,7 +198,11 @@ def sso_review_view(request, submission_id):
         action = request.POST.get("action", "")
         remarks = request.POST.get("remarks", "")
         try:
-            services.decide(submission, request.user, action, remarks)
+            comments = {
+                sd_id: request.POST[f"comment_{sd_id}"]
+                for sd_id in submission.submitted_documents.values_list("id", flat=True) if f"comment_{sd_id}" in request.POST
+            }
+            services.decide(submission, request.user, action, remarks, comments)
         except services.TransitionError as exc:
             messages.error(request, str(exc))
             return redirect("accreditation:sso_review", submission_id=submission.id)
@@ -219,7 +251,8 @@ def sso_cycles_view(request):
                 messages.error(request, form.first_error())
                 return redirect("accreditation:sso_cycles")
             AccreditationRequirement.objects.create(
-                cycle=cycle, title=form.cleaned_data["req_title"], is_mandatory=form.cleaned_data["is_mandatory"]
+                cycle=cycle, title=form.cleaned_data["req_title"], is_mandatory=form.cleaned_data["is_mandatory"],
+                document_category=form.cleaned_data["document_category"],
             )
             messages.success(request, f"Added requirement '{form.cleaned_data['req_title']}' to {cycle.academic_year}.")
 
@@ -236,7 +269,9 @@ def sso_cycles_view(request):
         return redirect("accreditation:sso_cycles")
 
     cycles = AccreditationCycle.objects.prefetch_related("requirements").order_by("-start_date", "-id")
-    return render(request, "accreditation/sso_cycles.html", {"cycles": cycles})
+    return render(request, "accreditation/sso_cycles.html", {
+        "cycles": cycles, "document_categories": Document.CATEGORY_CHOICES,
+    })
 
 
 @login_required

@@ -131,10 +131,10 @@ class Command(BaseCommand):
             cycle.save()
 
         req_cbl, _ = AccreditationRequirement.objects.get_or_create(
-            cycle=cycle, title="Constitution & By-Laws (CBL)", defaults={"is_mandatory": True}
+            cycle=cycle, title="Constitution & By-Laws (CBL)", defaults={"is_mandatory": True, "document_category": "CBL"}
         )
         req_fin, _ = AccreditationRequirement.objects.get_or_create(
-            cycle=cycle, title="Annual Financial Plan & Budget", defaults={"is_mandatory": True}
+            cycle=cycle, title="Annual Financial Plan & Budget", defaults={"is_mandatory": True, "document_category": "Financial"}
         )
         req_plan, _ = AccreditationRequirement.objects.get_or_create(
             cycle=cycle, title="Calendar of Projects & Activities", defaults={"is_mandatory": False}

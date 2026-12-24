@@ -27,8 +27,8 @@ Demo accounts: `<acr>_pres`, `<acr>_off`, `<acr>_mem` for `icpep, pice, iiee, jp
 |---|---|---|
 | Member | Officer approves a join request | View their org's projects, documents, finance, KPIs, accreditation status |
 | Officer / President | President assigns role | Manage projects, documents, ledger, KPIs, posts, accreditation package; President manages members |
-| Adviser | President assigns role | Receives accreditation decisions for the org |
-| SSO staff | Add the user to the **Student Success Office** group (Django admin) | Review accreditation, manage cycles and agendas, read every org's finance and documents |
+| Adviser | President assigns role | Endorses the org's events, budget requests and accreditation package (optional); receives accreditation decisions |
+| SSO staff | Add the user to the **Student Success Office** group (Django admin) | Review accreditation, approve organizations and change their standing (probation, inactive), manage cycles and agendas, read every org's finance and documents |
 | Administration viewer | Add the user to the **University Administration** group | Read-only campus analytics and export, including finances |
 | Student government officer | SSO verifies the org as student government | Pin posts, review petitions, read-only campus analytics without finances |
 | IT admin | `is_superuser` | Django admin at `ADMIN_URL` (default `/it-admin/`) |

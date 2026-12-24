@@ -5,7 +5,9 @@
 
 {% block content %}
 {% if org.status == 'Pending' %}<div class="alert alert-warning small"><i class="bi bi-hourglass-split me-1"></i>This organization is <strong>awaiting Student Success Office approval</strong> and is not yet listed in the directory.</div>
-{% elif org.status == 'Rejected' %}<div class="alert alert-danger small"><i class="bi bi-x-circle me-1"></i>This registration was not approved.{% if org.review_remarks %} Remarks: {{ org.review_remarks }}{% endif %}</div>{% endif %}
+{% elif org.status == 'Rejected' %}<div class="alert alert-danger small"><i class="bi bi-x-circle me-1"></i>This registration was not approved.{% if org.review_remarks %} Remarks: {{ org.review_remarks }}{% endif %}</div>
+{% elif org.status == 'Inactive' %}<div class="alert alert-secondary small"><i class="bi bi-pause-circle me-1"></i>The Student Success Office set this organization to <strong>inactive</strong>. It is not listed in the directory and can't post, propose events or request budgets.{% if org.review_remarks %} Remarks: {{ org.review_remarks }}{% endif %}</div>
+{% elif org.on_probation %}{% if membership.status == 'Active' or is_sso_user %}<div class="alert alert-warning small"><i class="bi bi-exclamation-triangle me-1"></i>This organization is <strong>on probation</strong>.{% if org.review_remarks %} Remarks: {{ org.review_remarks }}{% endif %}</div>{% endif %}{% endif %}
 <link rel="stylesheet" href="{% static 'css/organizations/organizations.css' %}">
 <style>
     .cit-org-hero { background: linear-gradient(135deg, #FFFDF7 0%, #FFF1C2 55%, #F2C21A 100%); border: 1px solid #EFE0B1; border-radius: 20px; box-shadow: 0 10px 28px rgba(128,29,29,0.08); }

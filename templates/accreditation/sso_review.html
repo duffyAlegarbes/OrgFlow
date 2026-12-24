@@ -23,11 +23,13 @@
         </a>
     </div>
 
+    <div class="mt-3">{% include "partials/_adviser_endorsement.html" with obj=submission can_endorse=False %}</div>
+
     <!-- Submitted Documents Inspection -->
     <h5 class="fw-bold mt-4 mb-3" style="color: #2D1212;"><i class="bi bi-file-earmark-check me-2" style="color: #801D1D;"></i>Submitted Legal Documents</h5>
     <div class="list-group mb-4 rounded-3 overflow-hidden">
         {% for sd in submitted_docs %}
-            <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+            <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
                 <div>
                     <h6 class="mb-0 fw-bold text-dark">{{ sd.requirement.title }}</h6>
                     <small class="text-muted"><i class="bi bi-paperclip me-1"></i>File: {{ sd.document.title }}</small>
@@ -35,6 +37,9 @@
                 <a href="{% url 'documents:download' doc_id=sd.document.id %}?inline=1" class="btn btn-org-outline btn-sm" target="_blank" rel="noopener">
                     <i class="bi bi-download"></i><span>Inspect Document</span>
                 </a>
+                {% if can_decide %}<div class="w-100"><label class="form-label small fw-bold mb-1" for="comment{{ sd.id }}">Comment on this requirement <span class="text-muted fw-normal">(optional, saved with your decision)</span></label>
+                <textarea class="form-control cit-input" id="comment{{ sd.id }}" name="comment_{{ sd.id }}" form="decisionForm" rows="2" maxlength="1000">{{ sd.review_comment }}</textarea></div>
+                {% elif sd.review_comment %}<p class="w-100 small mb-0" style="white-space:pre-line; overflow-wrap:anywhere;"><strong>SSO comment:</strong> {{ sd.review_comment }}</p>{% endif %}
             </div>
         {% empty %}
             <div class="list-group-item text-muted text-center py-4 small">No documents attached to this submission.</div>
@@ -45,7 +50,7 @@
 
     <!-- Evaluation Form -->
     {% if can_decide %}
-    <form method="post" class="card p-4 bg-light border rounded-4">
+    <form method="post" id="decisionForm" class="card p-4 bg-light border rounded-4">
         {% csrf_token %}
         <h5 class="fw-bold mb-3" style="color: #2D1212;"><i class="bi bi-award-fill me-2" style="color: #C99A08;"></i>Student Success Office Decision</h5>
         <div class="mb-3">

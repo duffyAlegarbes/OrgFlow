@@ -17,10 +17,10 @@ Sections 1–7 below describe the app as it was on 2026-12-16.
 | A1 secret key | Settings now refuse to start without `SECRET_KEY`. Rotation on deployments: not confirmed |
 | A2 database | Supabase project answers again and its tables exist. Django's own connection was not tested |
 | A3 personal files | No longer tracked, still in git history (§11, question 5) |
-| S10 hardening | Done except a site-wide Content Security Policy |
-| 5.1 Organization lifecycle | Approval flow done. Missing: a screen for SSO to set an approved org Inactive, and a Probation status |
-| 5.2 Adviser role | Can endorse events. Missing: endorsing accreditation and budgets |
-| 5.3 Accreditation workflow | State machine, timeline, deadlines and reminders done. Missing: requirements tied to document categories, comments per requirement |
+| S10 hardening | Done, including a site-wide Content Security Policy that allows only our own scripts |
+| 5.1 Organization lifecycle | Done, including probation and inactive standing set by SSO on the registrations page |
+| 5.2 Adviser role | Done: can endorse events, budgets and accreditation. Endorsement stays optional |
+| 5.3 Accreditation workflow | Done, including requirements tied to document categories and SSO comments per requirement |
 | 5.5 Privacy | Audit log, soft delete, consent and privacy notice (`/privacy/`) done. Missing: retention periods and a real contact address, both for the school to decide |
 
 ---

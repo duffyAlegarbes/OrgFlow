@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from django.db import models
 
+from apps.core.models import AdviserEndorsable
 from apps.documents.models import Document
 from apps.organizations.models import Organization
 
@@ -19,11 +20,13 @@ class AccreditationRequirement(models.Model):
     cycle = models.ForeignKey(AccreditationCycle, on_delete=models.CASCADE, related_name='requirements')
     title = models.CharField(max_length=150)
     is_mandatory = models.BooleanField(default=True)
+    document_category = models.CharField(max_length=50, choices=Document.CATEGORY_CHOICES, blank=True,
+                                         help_text="Only documents of this category can be attached. Empty accepts any.")
 
     def __str__(self):
         return f"{self.title} [{self.cycle.academic_year}]"
 
-class AccreditationSubmission(models.Model):
+class AccreditationSubmission(AdviserEndorsable):
     STATUS_CHOICES = [
         ('Draft', 'Draft'),
         ('Submitted', 'Submitted'),
@@ -52,6 +55,7 @@ class SubmittedDocument(models.Model):
     submission = models.ForeignKey(AccreditationSubmission, on_delete=models.CASCADE, related_name='submitted_documents')
     requirement = models.ForeignKey(AccreditationRequirement, on_delete=models.CASCADE)
     document = models.ForeignKey(Document, on_delete=models.PROTECT)
+    review_comment = models.TextField(blank=True, max_length=1000)
 
     def __str__(self):
         return f"{self.submission.organization.name} - {self.requirement.title}"

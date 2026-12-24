@@ -6,7 +6,7 @@
     <span class="badge {% if survey.accepts_answers %}bg-success{% else %}bg-secondary{% endif %} px-3 py-2">{% if survey.accepts_answers %}Open{% else %}Closed{% endif %}</span>
     <span class="fw-bold me-auto">{{ total }} answer{{ total|pluralize }}</span>
     <a class="btn btn-org-outline btn-sm" href="{% url 'surveys:csv' survey.id %}"><i class="bi bi-filetype-csv"></i> CSV</a>
-    {% if is_officer and survey.status == 'Open' %}<form method="post" action="{% url 'surveys:status' survey.id %}" onsubmit="return confirm('Close this survey? It cannot be reopened.');">{% csrf_token %}<button class="btn btn-outline-danger btn-sm rounded-pill" name="action" value="close">Close survey</button></form>{% endif %}
+    {% if is_officer and survey.status == 'Open' %}<form method="post" action="{% url 'surveys:status' survey.id %}" data-confirm="Close this survey? It cannot be reopened.">{% csrf_token %}<button class="btn btn-outline-danger btn-sm rounded-pill" name="action" value="close">Close survey</button></form>{% endif %}
 </div>
 {% for r in results %}<div class="card card-orgflow p-4 mb-3">
     <h3 class="h6 fw-bold mb-1">{{ r.question.text }}</h3>

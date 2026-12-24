@@ -16,7 +16,7 @@
     {% for c in comments %}<div class="border-top py-3 d-flex justify-content-between gap-2">
         <div><strong class="small">{{ c.author.profile.full_name|default:c.author.username }}</strong> <span class="small text-muted">{{ c.created_at|timesince }} ago</span>
         <p class="mb-0" style="white-space:pre-line; overflow-wrap:anywhere;">{{ c.text }}</p></div>
-        {% if can_moderate or c.author_id == user.id %}<form method="post" action="{% url 'posts:comment_delete' c.id %}" onsubmit="return confirm('Remove this comment?');">{% csrf_token %}<button class="btn btn-light border btn-sm rounded-pill" aria-label="Remove comment"><i class="bi bi-trash"></i></button></form>{% endif %}
+        {% if can_moderate or c.author_id == user.id %}<form method="post" action="{% url 'posts:comment_delete' c.id %}" data-confirm="Remove this comment?">{% csrf_token %}<button class="btn btn-light border btn-sm rounded-pill" aria-label="Remove comment"><i class="bi bi-trash"></i></button></form>{% endif %}
     </div>{% empty %}<p class="text-muted small mb-0">No comments yet.</p>{% endfor %}
     {% include "partials/_pagination.html" %}
 </div>

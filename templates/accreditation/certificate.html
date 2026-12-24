@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex justify-content-between mb-3 d-print-none">
     <a class="btn btn-light border rounded-pill btn-sm" href="{% url 'accreditation:org_status' org.slug %}"><i class="bi bi-arrow-left"></i> Back</a>
-    <button class="btn btn-org-primary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Print or save as PDF</button>
+    <button class="btn btn-org-primary btn-sm" data-print><i class="bi bi-printer"></i> Print or save as PDF</button>
 </div>
 <div class="cit-certificate">
     <p class="small text-uppercase fw-bold mb-4">Student Success Office</p>

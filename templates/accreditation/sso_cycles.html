@@ -100,7 +100,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-end">
-                                    <form method="post" class="m-0 d-inline" onsubmit="return confirm('Delete requirement &quot;{{ req.title }}&quot;? Any linked submission document rows for this requirement will also be removed.');">
+                                    <form method="post" class="m-0 d-inline" data-confirm="Delete requirement &quot;{{ req.title }}&quot;? Any linked submission document rows for this requirement will also be removed.">
                                         {% csrf_token %}
                                         <input type="hidden" name="action" value="delete_requirement">
                                         <input type="hidden" name="requirement_id" value="{{ req.id }}">

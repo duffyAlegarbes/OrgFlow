@@ -53,7 +53,7 @@
                 {% if org.is_student_government %}
                 <button name="action" value="unverify_ssg" class="btn btn-sm btn-light border">Remove SSG status</button>
                 {% else %}
-                <button name="action" value="verify_ssg" class="btn btn-sm btn-org-outline" onclick="return confirm('Make {{ org.name|escapejs }} the verified Supreme Student Government? Any other verified SSG will lose the status.');">Verify as SSG</button>
+                <button name="action" value="verify_ssg" class="btn btn-sm btn-org-outline" data-confirm="Make {{ org.name }} the verified Supreme Student Government? Any other verified SSG will lose the status.">Verify as SSG</button>
                 {% endif %}
             </form>
         </div>

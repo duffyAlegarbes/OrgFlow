@@ -41,7 +41,7 @@
         {% endif %}
         {% if can_endorse_adviser %}<form method="post" action="{% url 'events:endorse' event.id 'adviser' %}">{% csrf_token %}<button class="btn btn-org-primary btn-sm px-3 py-2">Endorse as adviser</button></form>{% endif %}
         {% if can_endorse_ssg %}<form method="post" action="{% url 'events:endorse' event.id 'ssg' %}">{% csrf_token %}<button class="btn btn-org-primary btn-sm px-3 py-2">Endorse as SSG</button></form>{% endif %}
-        {% if can_cancel %}<form method="post" action="{% url 'events:cancel' event.id %}" onsubmit="return confirm('Cancel this event?');">{% csrf_token %}<button class="btn btn-outline-danger rounded-pill btn-sm px-3 py-2">Cancel event</button></form>{% endif %}
+        {% if can_cancel %}<form method="post" action="{% url 'events:cancel' event.id %}" data-confirm="Cancel this event?">{% csrf_token %}<button class="btn btn-outline-danger rounded-pill btn-sm px-3 py-2">Cancel event</button></form>{% endif %}
     </div>
     {% if can_decide %}
     <form method="post" action="{% url 'events:decide' event.id %}" class="card card-orgflow p-4 mt-3">{% csrf_token %}

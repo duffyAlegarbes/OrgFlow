@@ -61,7 +61,7 @@
     <form method="get" class="row g-2 align-items-end mb-3">
         <div class="col-12 col-md-4">
             <label for="deskCycle" class="form-label small fw-bold mb-1">Cycle</label>
-            <select id="deskCycle" name="cycle" class="form-select cit-input" onchange="this.form.submit()">
+            <select id="deskCycle" name="cycle" class="form-select cit-input" data-autosubmit>
                 {% for c in cycles %}<option value="{{ c.id }}" {% if cycle and c.id == cycle.id %}selected{% endif %}>{{ c.title }} ({{ c.academic_year }}){% if c.is_active %} — active{% endif %}</option>{% endfor %}
             </select>
         </div>
